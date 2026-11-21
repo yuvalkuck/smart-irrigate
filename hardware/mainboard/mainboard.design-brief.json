@@ -21,5 +21,19 @@
       "kind": "rf_keepout", "why": "ESP32S3_DevKitC1 ANT KEEP-OUT zone (footprint Dwgs.User), A3 at 181.68 125.5 rot 90" },
     { "name": "A3-ldo-hot", "rect": [177.48, 118.5, 182.48, 132.0], "sides": ["F"], "allow": ["A3"],
       "why": "ESP32S3_DevKitC1 LDO 3V3 (HOT) zone (footprint Dwgs.User), A3 at 181.68 125.5 rot 90" }
+  ],
+
+  "proximity": [
+    { "ref": "R20", "near": "DS2",  "max_mm": 2.0, "why": "SMD LED and its series resistor stay together" },
+    { "ref": "R21", "near": "DS3",  "max_mm": 2.0, "why": "SMD LED and its series resistor stay together" },
+    { "ref": "R22", "near": "DS4",  "max_mm": 2.0, "why": "SMD LED and its series resistor stay together" },
+    { "ref": "R23", "near": "DS5",  "max_mm": 2.0, "why": "SMD LED and its series resistor stay together" },
+    { "ref": "R24", "near": "DS6",  "max_mm": 2.0, "why": "SMD LED and its series resistor stay together" },
+    { "ref": "R25", "near": "DS7",  "max_mm": 2.0, "why": "SMD LED and its series resistor stay together" },
+    { "ref": "R27", "near": "DS8",  "max_mm": 2.0, "why": "SMD LED and its series resistor stay together" },
+    { "ref": "R28", "near": "DS9",  "max_mm": 2.0, "why": "SMD LED and its series resistor stay together" },
+    { "ref": "R29", "near": "DS10", "max_mm": 2.0, "why": "SMD LED and its series resistor stay together" },
+    { "ref": "R30", "near": "DS11", "max_mm": 2.0, "why": "SMD LED and its series resistor stay together" },
+    { "ref": "R33", "near": "DS12", "max_mm": 2.0, "why": "SMD LED and its series resistor stay together" }
   ]
 }
