@@ -7,6 +7,8 @@
 *.tar.gz
 *.tar.bz2
 *.bak
+*.csv
 */fab/**
 */production/**
 */logs/**
+*/krt_placement/**

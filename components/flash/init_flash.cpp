@@ -100,14 +100,13 @@ esp_err_t init_flash() {
     SET_SETUP_KEY(MQTT_PASSWORD, INITIATE_MQTT_CLIENT_PASSWORD);
     SET_SETUP_KEY(NTP_SERVER, INITIATE_NTP_SERVER);
     SET_SETUP_KEY(LOCALE_TZ, INITIATE_DEFAULT_LOCALE_TIME_ZONE);
+#if CONFIG_DEVICE_DEFAULT_SW_HW_ENABLE == 1
     SETUP_MASK_ENABLE(ENABLE_SW);
-
-    // hard config
-    #if CONFIG_DEVICE_PLATFORM_AI_ENABLE == 1
     SETUP_MASK_ENABLE(ENABLE_HW);
-    #else
-    SETUP_KEY_MASK(ENABLE_HW, HardwareEnable::DeviceAI | HardwareEnable::Display);
-    #endif
+#else
+    SETUP_KEY_MASK(ENABLE_SW, 0);
+    SETUP_KEY_MASK(ENABLE_HW, 0);
+#endif
 
     ret = nvs_commit(setup_handle);
     if (ret != ESP_OK) {

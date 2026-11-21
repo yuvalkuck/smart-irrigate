@@ -19,6 +19,14 @@ menu "Device Scale Configuration"
         help
             Is AI analyzer device available to use
 
+    config DEVICE_DEFAULT_SW_HW_ENABLE
+        int "when compile the default value for enable is on or off"
+        default 1
+        range 0 1
+        help
+            default value for SoftwareEnable and HardwareEnable is ture or false
+
+
     menu "Main Power ON"
         config DEVICE_MAX_SIMULTANEOUS_OPEN_VALVES
         int "maximum simultaneous valves"
