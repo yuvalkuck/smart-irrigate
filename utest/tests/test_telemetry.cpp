@@ -171,6 +171,14 @@ TEST_F(TelemetryDeep, TaskReadsAllSensorsPostsAndSleeps10s) {
     EXPECT_EQ(vTaskDelay_fake.arg0_val, pdMS_TO_TICKS(10000));
 }
 
+// KNOWN BUG (fails until fixed): esp_event_post copies event_data_size bytes from the EventData struct, but
+// EventData::length() is sizeof(EventData) + payload size: the post reads past the struct.
+TEST_F(TelemetryDeep, TaskPostSizeIsEventDataSize) {
+    runTask(1);
+    ASSERT_EQ(ut::posted.size(), 1u);
+    EXPECT_EQ(ut::posted[0].size, sizeof(EventData));
+}
+
 TEST_F(TelemetryDeep, TaskPlatformReadLastSoItsValuesWin) {
     sht_read_fake.custom_fake = [](TelemetryData* d) {
         d->air_temperature = 20.0f;

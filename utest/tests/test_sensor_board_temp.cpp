@@ -63,6 +63,13 @@ TEST_F(SensorBoardTempDeep, OnlineProbesAdsAddress) {
     EXPECT_FALSE(sensor.online(kBus));
 }
 
+// KNOWN BUG (fails until fixed): pdMS_TO_TICKS(200) (20 at 100 Hz) is passed to i2c_master_probe, whose
+// last argument is in milliseconds: the timeout is 20 ms, not the intended 200 ms.
+TEST_F(SensorBoardTempDeep, OnlineProbeTimeoutIs200Ms) {
+    sensor.online(kBus);
+    EXPECT_EQ(i2c_master_probe_fake.arg2_val, 200);
+}
+
 TEST_F(SensorBoardTempDeep, ReadsAin2) {
     ASSERT_EQ(sensor.init(kBus), ESP_OK);
     ASSERT_TRUE(sensor.read(data));

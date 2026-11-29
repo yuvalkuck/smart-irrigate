@@ -118,6 +118,14 @@ TEST_F(SensorPlatformDeep, SixteenBitMaskOfInitFlashFails) {
     EXPECT_EQ(sensor.init(), ESP_FAIL);
 }
 
+// KNOWN BUG (fails until fixed): init_flash stores ENABLE_HW as 2 bytes (nvsCreateKeyBlob uint16_t),
+// SensorPlatform::init reads it as uint32_t, so the read fails and the platform never starts on a fresh device.
+TEST_F(SensorPlatformDeep, InitAfterInitFlashDefaultsSucceeds) {
+    ASSERT_EQ(init_flash(), ESP_OK); // CONFIG_DEVICE_DEFAULT_SW_HW_ENABLE == 1: everything enabled
+    EXPECT_EQ(sensor.init(), ESP_OK);
+    EXPECT_TRUE(sensor.read(data));
+}
+
 TEST_F(SensorPlatformDeep, NvsOpenFailureFails) {
     mask(kPlatform | kSht);
     ut::nvs.openResult = ESP_ERR_NVS_NOT_FOUND;

@@ -113,6 +113,22 @@ TEST_F(SensorBmp5xxDeep, PowerModeFailureStillMarksInitialized) {
     EXPECT_TRUE(sensor.read(data)); // current behaviour: initialized_ is set before the return
 }
 
+// KNOWN BUG (fails until fixed): initialized_ is set even when bmp5_set_power_mode failed, so read() then
+// talks to a sensor that is not in normal mode.
+TEST_F(SensorBmp5xxDeep, PowerModeFailureLeavesSensorOff) {
+    bmp5_set_power_mode_fake.return_val = BMP5_E_COM_FAIL;
+    EXPECT_EQ(sensor.init(kBus), BMP5_E_COM_FAIL);
+    EXPECT_FALSE(sensor.read(data));
+    EXPECT_EQ(bmp5_get_sensor_data_fake.call_count, 0u);
+}
+
+// KNOWN BUG (fails until fixed): pdMS_TO_TICKS(200) (20 at 100 Hz) is passed to i2c_master_probe, whose
+// last argument is in milliseconds: the timeout is 20 ms, not the intended 200 ms.
+TEST_F(SensorBmp5xxDeep, OnlineProbeTimeoutIs200Ms) {
+    sensor.online(kBus);
+    EXPECT_EQ(i2c_master_probe_fake.arg2_val, 200);
+}
+
 TEST_F(SensorBmp5xxDeep, ReadBeforeInitIsFalse) {
     EXPECT_FALSE(sensor.read(data));
     EXPECT_EQ(bmp5_get_sensor_data_fake.call_count, 0u);

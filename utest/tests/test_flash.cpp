@@ -253,6 +253,25 @@ TEST_F(FlashDeep, InitFlashOtherInitErrorIsNotReturned) {
     EXPECT_EQ(nvs_flash_erase_fake.call_count, 0u);
 }
 
+// KNOWN BUG (fails until fixed): any nvs_flash_init error other than NO_FREE_PAGES / NEW_VERSION_FOUND is
+// ignored and init_flash returns ESP_OK.
+TEST_F(FlashDeep, InitFlashOtherInitErrorIsReturned) {
+    nvs_flash_init_fake.return_val = ESP_ERR_NO_MEM;
+    EXPECT_EQ(init_flash(), ESP_ERR_NO_MEM);
+    EXPECT_EQ(nvs_flash_erase_fake.call_count, 0u); // not an erase case
+}
+
+// KNOWN BUG (fails until fixed): HardwareEnable is a uint32_t and every reader (SensorPlatform, the web
+// server) uses 32 bit, but init_flash stores the default as uint16_t (2 bytes).
+TEST_F(FlashDeep, HardwareMaskIsStoredAs32Bit) {
+    ASSERT_EQ(init_flash(), ESP_OK);
+    EXPECT_EQ(ut::nvs.blobs["enable_hardw"].size(), sizeof(uint32_t));
+    NvsConfig cfg;
+    uint32_t hw = 0;
+    EXPECT_TRUE(cfg.getMask(SETUP_KEY(ENABLE_HW), hw));
+    EXPECT_EQ(hw, 0xFFFFu);
+}
+
 TEST_F(FlashDeep, InitFlashEraseFailureIsReturned) {
     nvs_flash_init_fake.return_val = ESP_ERR_NVS_NO_FREE_PAGES;
     nvs_flash_erase_fake.return_val = ESP_FAIL;

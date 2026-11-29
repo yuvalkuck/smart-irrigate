@@ -108,6 +108,17 @@ TEST_F(HwifiStaDeep, GotIpSetsConnectedBit) {
     EXPECT_TRUE(ut::logged("Connected! IP: 192.168.3.10"));
 }
 
+// KNOWN BUG (fails until fixed): wifiEventGroup is created inside the responder task, which starts after
+// esp_wifi_start(). A got-IP event before that calls xEventGroupSetBits(nullptr, ...).
+TEST_F(HwifiStaDeep, GotIpBeforeResponderTaskDoesNotUseNullGroup) {
+    ASSERT_EQ(wifiEventGroup, nullptr);
+    ip_event_got_ip_t event{};
+    wifiEventHandlerSTA(nullptr, IP_EVENT, IP_EVENT_STA_GOT_IP, &event);
+    for (unsigned i = 0; i < xEventGroupSetBits_fake.call_count; ++i) {
+        EXPECT_NE(xEventGroupSetBits_fake.arg0_history[i], nullptr);
+    }
+}
+
 TEST_F(HwifiStaDeep, OtherEventsIgnored) {
     wifiEventHandlerSTA(nullptr, WIFI_EVENT, WIFI_EVENT_STA_CONNECTED, nullptr);
     wifiEventHandlerSTA(nullptr, IP_EVENT, IP_EVENT_STA_LOST_IP, nullptr);

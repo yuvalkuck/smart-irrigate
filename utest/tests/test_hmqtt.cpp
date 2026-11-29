@@ -199,6 +199,30 @@ TEST_F(HmqttDeep, ChunksAreReassembled) {
     EXPECT_EQ(std::string(ut::posted[0].payload.begin(), ut::posted[0].payload.end()), "0123456789");
 }
 
+// KNOWN BUG (fails until fixed): esp_event_post copies event_data_size bytes from the EventData struct, but
+// EventData::length() is sizeof(EventData) + payload size: the post reads past the struct. The payload is
+// behind EventData::data, so the size is sizeof(EventData).
+TEST_F(HmqttDeep, ConfigurationEventPostSizeIsEventDataSize) {
+    dataChunk("/client/configuration", "ABCDEF", 0, 6);
+    ASSERT_EQ(ut::posted.size(), 1u);
+    EXPECT_EQ(ut::posted[0].size, sizeof(EventData));
+}
+
+// KNOWN BUG (fails until fixed): only the first chunk of a message has a topic (later chunks: topic nullptr,
+// topic_len 0), but the topic is compared when the last chunk arrives: strncmp(nullptr, ..., 0) is 0, so the
+// last chunk of ANY multi-chunk message is taken as a configuration.
+TEST_F(HmqttDeep, MultiChunkMessageOfOtherTopicIsNotPosted) {
+    dataChunk("/client/other", "0123", 0, 10);
+    dataChunk(nullptr, "456789", 4, 10);
+    EXPECT_TRUE(ut::posted.empty());
+}
+
+TEST_F(HmqttDeep, MultiChunkConfigurationIsPostedWhenLaterChunksHaveNoTopic) {
+    dataChunk("/client/configuration", "0123", 0, 10);
+    dataChunk(nullptr, "456789", 4, 10);
+    ASSERT_EQ(ut::posted.size(), 1u);
+}
+
 TEST_F(HmqttDeep, OtherTopicIsNotPosted) {
     dataChunk("/client/other", "XYZ", 0, 3);
     EXPECT_TRUE(ut::posted.empty());

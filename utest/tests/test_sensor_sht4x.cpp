@@ -53,6 +53,13 @@ TEST_F(SensorSht4xDeep, OnlineProbesLowAddress) {
     EXPECT_FALSE(sensor.online(kBus));
 }
 
+// KNOWN BUG (fails until fixed): pdMS_TO_TICKS(200) (20 at 100 Hz) is passed to i2c_master_probe, whose
+// last argument is in milliseconds: the timeout is 20 ms, not the intended 200 ms.
+TEST_F(SensorSht4xDeep, OnlineProbeTimeoutIs200Ms) {
+    sensor.online(kBus);
+    EXPECT_EQ(i2c_master_probe_fake.arg2_val, 200);
+}
+
 TEST_F(SensorSht4xDeep, InitConfig) {
     static sht4x_config_t seen;
     sht4x_init_fake.custom_fake = [](i2c_master_bus_handle_t, const sht4x_config_t* c, sht4x_handle_t* out) {

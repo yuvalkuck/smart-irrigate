@@ -116,6 +116,28 @@ TEST_F(SensorXdb401Deep, ReadBeforeInitIsFalse) {
     EXPECT_EQ(adc_oneshot_read_fake.call_count, 0u);
 }
 
+// KNOWN BUG (fails until fixed): read() uses ESP_ERROR_CHECK, one failed ADC sample aborts the device.
+// SensorWind::read returns false in the same case.
+TEST_F(SensorXdb401Deep, ReadAdcFailureIsFalse) {
+    ASSERT_EQ(sensor.init(kAdc), ESP_OK);
+    adc_oneshot_read_fake.return_val = ESP_ERR_TIMEOUT;
+    TelemetryData data{};
+    bool ok = true;
+    EXPECT_NO_THROW(ok = sensor.read(data));
+    EXPECT_FALSE(ok);
+}
+
+// KNOWN BUG (fails until fixed): same, for the calibration conversion.
+TEST_F(SensorXdb401Deep, ReadCalibrationFailureIsFalse) {
+    ASSERT_EQ(sensor.init(kAdc), ESP_OK);
+    adc_cali_raw_to_voltage_fake.custom_fake = nullptr;
+    adc_cali_raw_to_voltage_fake.return_val = ESP_ERR_INVALID_ARG;
+    TelemetryData data{};
+    bool ok = true;
+    EXPECT_NO_THROW(ok = sensor.read(data));
+    EXPECT_FALSE(ok);
+}
+
 TEST_F(SensorXdb401Deep, ReadAdcFailureAborts) {
     ASSERT_EQ(sensor.init(kAdc), ESP_OK);
     adc_oneshot_read_fake.return_val = ESP_ERR_TIMEOUT;
