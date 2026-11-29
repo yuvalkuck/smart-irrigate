@@ -1,0 +1,23 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": { "major": 3, "minor": 20, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "UnitTest",
+      "displayName": "Host unit tests (gtest + fff)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/UnitTest",
+      "cacheVariables": {
+        "BUILD_UTEST": "ON",
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "UnitTest",
+      "configurePreset": "UnitTest",
+      "targets": ["unittests"]
+    }
+  ]
+}

@@ -63,15 +63,20 @@ DS18B20 to GPIO 4).
 
 ## Host-side test tooling (not firmware)
 
-`test/` and `utest/` are separate host-native CMake projects, not part of the ESP-IDF build (details
-in the `CLAUDE.md` of each directory).
+`test/` and `utest/` are host-native CMake projects, not part of the ESP-IDF build (details
+in the `CLAUDE.md` of each directory). `utest/` holds the host unit tests (GoogleTest + fff) of `main/` and
+`components/`. Build it from the repo root with the `UnitTest` preset in `CMakePresets.json`
+(`-DBUILD_UTEST=ON`, build directory `build/UnitTest`): the root `CMakeLists.txt` then adds only `utest/` and
+returns before ESP-IDF is loaded, so the host compiler is used and `sdkconfig` is untouched. Do not use the
+`ESP-IDF` toolchain profile in CLion for it.
 
 The `certs` symlink at repo root points at `test/mosquitto/config/certs` and is embedded into the
 firmware image via `EMBED_TXTFILES` in `components/hmqtt/CMakeLists.txt` (`ca.crt`, `client.crt`,
 `client.key`) — these must exist before building firmware that includes `hmqtt`.
 
-There is no on-device unit test framework in this repo; correctness is validated by building,
-flashing, and observing serial logs / MQTT traffic.
+There is no on-device unit test framework in this repo. Logic that does not need hardware is covered by the
+host unit tests in `utest/`; hardware behaviour is validated by building, flashing, and observing serial
+logs / MQTT traffic.
 
 ## Architecture
 
