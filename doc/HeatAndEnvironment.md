@@ -19,4 +19,4 @@ Low humidity is easy on the electronics, but dry air raises the static risk, so 
 * Light-coloured enclosures in the shade, or a sun shield about 5 cm above each box.
 * Vents with insect and dust filters, and a small fan if the main box still passes about 50 C.
 * A temperature sensor inside the main box, so the firmware can warn and reduce load.
-* A heat test during the live run (see "Project Progress Plan").
+* A heat test during the live run (see "Roadmap").

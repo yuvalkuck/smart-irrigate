@@ -1,4 +1,4 @@
-# Project Progress Plan
+# Roadmap
 
 [← Back to the main README](../README.md)
 
@@ -21,9 +21,9 @@ All tasks are in one table, in the order of their progress. Read it top to botto
 
 1. The top of the table is the closed block: every Done and Cancelled row, in the order they were closed, oldest first.
 2. A closed row is fixed. It keeps its place and never moves, so the history stays readable.
-3. When a task becomes Done, it goes to the end of the closed block, right under the last Done or Cancelled row.
-4. When a Progress or Plan task is cancelled, it also goes right under the last Done or Cancelled row.
-5. Under the closed block come the Progress rows, then the Plan rows. These rows can be reordered or moved up and down as the work changes.
+3. When a task becomes Done, it moves to the end of the closed block, right under the last Done or Cancelled row.
+4. When a Progress or Plan task is cancelled, it also moves to the end of the closed block.
+5. Under the closed block come the open rows (Progress and Plan), ordered by priority. A Progress row keeps its place in that order; it is not moved into a separate group. The priority can change as the work changes.
 6. A new task is added as Plan. When work on it starts, change its status to Progress.
 
 **Columns**

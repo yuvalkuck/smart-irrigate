@@ -8,7 +8,7 @@ Smart Irrigate is an ESP-IDF (v6.1) firmware project for an **ESP32-C6** (FireBe
 controller. It monitors ambient/soil sensors, computes irrigation demand from macro-environmental
 data (rather than local soil-moisture probes), and drives up to 6 relay-controlled water valves. It
 talks to the outside world via MQTT (telemetry out / commands in) and is provisioned over a
-temporary SoftAP + HTTP server. See `README.md` (and the split design docs in `doc/`: power, placement, progress plan, build, configuration) for the full design rationale (evapotranspiration
+temporary SoftAP + HTTP server. See `README.md` (and the split design docs in `doc/`: power, placement, roadmap, build, configuration) for the full design rationale (evapotranspiration
 model, hydraulic zero-pressure handling, valve scheduling) and `doc/stractures.md` for the
 currently-implemented wire protocol design.
 

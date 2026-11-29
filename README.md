@@ -21,7 +21,7 @@
   * [Open decisions](doc/PowerArchitecture.md#open-decisions)
 * [Physical Placement: Separate Enclosures](doc/PhysicalPlacement.md)
   * [Connection overview](doc/PhysicalPlacement.md#connection-overview)
-* [Project Progress Plan](doc/ProjectProgressPlan.md)
+* [Roadmap](doc/roadmap.md)
 * [Heat and Environment](doc/HeatAndEnvironment.md)
 * [Building from Scratch](doc/BuildingFromScratch.md)
   * [Build dependencies](doc/BuildingFromScratch.md#build-dependencies)
