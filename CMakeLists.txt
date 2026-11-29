@@ -1,6 +1,12 @@
 # The following five lines of boilerplate have to be in your project's
 # CMakeLists in this exact order for cmake to work correctly
 cmake_minimum_required(VERSION 3.16)
+# Host unit tests (utest/): configure with -DBUILD_UTEST=ON. No ESP-IDF is loaded then.
+option(BUILD_UTEST "Build host unit tests only" OFF)
+if(BUILD_UTEST)
+    add_subdirectory(utest)
+    return()
+endif()
 set(IDF_TARGET esp32c6 CACHE STRING "cpuType" FORCE)
 IF ("${CMAKE_BUILD_TYPE}" STREQUAL "Debug")
     ADD_COMPILE_DEFINITIONS(_DEBUG)
