@@ -1,5 +1,18 @@
+# ut_add_mock_library(<target> [LINK_LIBRARIES <libs...>] [INCLUDE_DIRECTORIES <dirs...>])
+# <target> is ut_<lib>_mocks, built from mocks/<lib>/<lib>_mocks.cpp. Links ut_mocks unless LINK_LIBRARIES is given.
+function(ut_add_mock_library target)
+    cmake_parse_arguments(ARG "" "" "LINK_LIBRARIES;INCLUDE_DIRECTORIES" ${ARGN})
+    if(NOT ARG_LINK_LIBRARIES)
+        set(ARG_LINK_LIBRARIES ut_mocks)
+    endif()
+    string(REGEX REPLACE "^ut_(.+)_mocks$" "\\1" lib "${target}")
+    add_library(${target} STATIC ${UT_MOCKS}/${lib}/${lib}_mocks.cpp)
+    target_include_directories(${target} PUBLIC ${UT_MOCKS}/${lib} ${ARG_INCLUDE_DIRECTORIES})
+    target_link_libraries(${target} PUBLIC ${ARG_LINK_LIBRARIES})
+endfunction()
+
 # ut_add_module_test(<name>
-#     BASE_DIRECTORY           <dir>        base of relative SOURCES / INCLUDE_DIRECTORIES
+#     BASE_DIRECTORY          <dir>        base of relative SOURCES / INCLUDE_DIRECTORIES
 #     SOURCES                  <files...>   module sources, built into the static library <name>_src
 #     INCLUDE_DIRECTORIES      <dirs...>    PUBLIC include dirs of <name>_src
 #     LINK_LIBRARIES           <libs...>    other *_src or mock libraries

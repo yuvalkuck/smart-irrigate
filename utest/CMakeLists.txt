@@ -43,29 +43,14 @@ target_compile_definitions(ut_mocks PUBLIC FFF_CALL_HISTORY_LEN=1024u)
 target_link_libraries(ut_mocks PUBLIC GTest::gtest)
 
 # One library per third-party library: only the tests that link it see its headers and fakes.
-add_library(ut_mqtt_mocks STATIC ${UT_MOCKS}/mqtt/mqtt_mocks.cpp)                   # espressif/mqtt
-target_include_directories(ut_mqtt_mocks PUBLIC ${UT_MOCKS}/mqtt)
-target_link_libraries(ut_mqtt_mocks PUBLIC ut_mocks)
-
-add_library(ut_modbus_mocks STATIC ${UT_MOCKS}/modbus/modbus_mocks.cpp)             # espressif/esp-modbus
-target_include_directories(ut_modbus_mocks PUBLIC ${UT_MOCKS}/modbus)
-target_link_libraries(ut_modbus_mocks PUBLIC ut_mocks)
-
-add_library(ut_onewire_mocks STATIC ${UT_MOCKS}/onewire/onewire_mocks.cpp)          # espressif/onewire_bus
-target_include_directories(ut_onewire_mocks PUBLIC ${UT_MOCKS}/onewire)
-target_link_libraries(ut_onewire_mocks PUBLIC ut_mocks)
-
-add_library(ut_ds18b20_mocks STATIC ${UT_MOCKS}/ds18b20/ds18b20_mocks.cpp)          # espressif/ds18b20
-target_include_directories(ut_ds18b20_mocks PUBLIC ${UT_MOCKS}/ds18b20)
-target_link_libraries(ut_ds18b20_mocks PUBLIC ut_onewire_mocks)
-
-add_library(ut_sht4x_mocks STATIC ${UT_MOCKS}/sht4x/sht4x_mocks.cpp)                # k0i05/esp_sht4x
-target_include_directories(ut_sht4x_mocks PUBLIC ${UT_MOCKS}/sht4x)
-target_link_libraries(ut_sht4x_mocks PUBLIC ut_mocks)
-
-add_library(ut_bmp5_mocks STATIC ${UT_MOCKS}/bmp5/bmp5_mocks.cpp)                   # components/bmp5api (external)
-target_include_directories(ut_bmp5_mocks PUBLIC ${UT_MOCKS}/bmp5 ${UT_COMPONENTS}/bmp5api/1.5.0)
-target_link_libraries(ut_bmp5_mocks PUBLIC ut_mocks)
+ut_add_mock_library(ut_mqtt_mocks)       # espressif/mqtt
+ut_add_mock_library(ut_modbus_mocks)     # espressif/esp-modbus
+ut_add_mock_library(ut_onewire_mocks)    # espressif/onewire_bus
+ut_add_mock_library(ut_ds18b20_mocks     # espressif/ds18b20
+        LINK_LIBRARIES ut_onewire_mocks)
+ut_add_mock_library(ut_sht4x_mocks)      # k0i05/esp_sht4x
+ut_add_mock_library(ut_bmp5_mocks        # components/bmp5api (external)
+        INCLUDE_DIRECTORIES ${UT_COMPONENTS}/bmp5api/1.5.0)
 
 # components/protocol/include/protocol.h cannot be built on the host: header stub of what main/ calls
 add_library(ut_protocol_mocks INTERFACE)
