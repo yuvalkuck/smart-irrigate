@@ -15,7 +15,8 @@ loaded. In CLion use a CMake profile with the default (host) toolchain, not the 
 
 ## Layout
 
-- `CMakeLists.txt`: one `ut_add_module_test()` per module (see `cmake/ut_helpers.cmake` for the arguments).
+- `CMakeLists.txt`: one `ut_add_module_test()` per module and one `ut_add_mock_library()` per mock library.
+- `cmake/ut_helpers.cmake`: defines both functions and documents their arguments.
 - `cmake/ut_generated.cmake`: generates the headers the firmware generates at configure time, into the build
   directory: `default_initiate.h`, `gpio_declaraion.h`, `mod_types_gen.h` (test table `cmake/mod_types_tables.inc`).
   Each is an INTERFACE library (`ut_gen_*`), linked only by the tests that need it.
@@ -26,6 +27,8 @@ loaded. In CLion use a CMake profile with the default (host) toolchain, not the 
 - `mocks/<lib>/`: one mock library per third-party library (mqtt, modbus, onewire, ds18b20, sht4x, bmp5;
   protocol is a header stub). Header stub, `<lib>_mocks.h/.cpp` and `ut::reset<Lib>Mocks()`. A test links the
   library, includes `<lib>_mocks.h` and calls the reset in its fixture. Do not put a vendor header in `stubs/`.
+  Declare a mock library with `ut_add_mock_library(ut_<lib>_mocks)`; it links `ut_mocks` unless
+  `LINK_LIBRARIES` is given.
 - `tests/test_<module>.cpp`: suites are named `<Module>Smoke` and `<Module>Deep`.
 - `stubs/stm32/`: empty placeholder for the HAL stubs of `platform/sensor` (STM32C011). Its target in
   `CMakeLists.txt` is commented out, not implemented yet.
