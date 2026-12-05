@@ -1,4 +1,4 @@
-// Test table for mod_types_gen.h (utest/CMakeLists.txt puts it into common/gen/mod_types.in.h).
+// Test table for mod_types_gen.h (cmake/ut_generated.cmake puts it into common/gen/mod_types.in.h).
 // One string section and one 32-bit mask section on ENABLE_HW.
 inline constexpr Property kNetworkProps[] = {
     {"ssid", "Wi-Fi SSID", "wifi_ssid", Type::String, "", false, true, 1, 32, 0},
