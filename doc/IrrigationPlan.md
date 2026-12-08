@@ -37,8 +37,10 @@ the software settle first; the board comes after.
 ## Water amount
 
 * The user gives a program. The system makes each watering longer or shorter by the conditions.
-* The measure of the conditions is ET0, FAO-56 Penman-Monteith, from air temperature, humidity, wind speed
-  and solar load. Exact scaling: Q1. Crop coefficients: Q2. Site values: Q3.
+* What measures the conditions (water demand) is open: Q54. Scaling: Q1. Crop coefficients: Q2. Site
+  values: Q3.
+* The system holds all the data it needs itself. It does not depend on the end user to describe the
+  plants' water need.
 * Plant information per line: Q4. Hydraulic information per line: Q5. Storage: Q6.
 
 ## Water pressure
