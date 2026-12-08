@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Smart Irrigate is an ESP-IDF (v6.1) firmware project for an **ESP32-C6** (FireBeetle 2) irrigation
 controller. It monitors ambient/soil sensors, computes irrigation demand from macro-environmental
-data (rather than local soil-moisture probes), and drives up to 6 relay-controlled water valves. It
+data (rather than local soil-moisture probes), and drives up to 8 relay-controlled water valves (compile-time limit `DEVICE_MAX_VALVES`). It
 talks to the outside world via MQTT (telemetry out / commands in) and is provisioned over a
 temporary SoftAP + HTTP server. See `README.md` (and the split design docs in `doc/`: power, placement, roadmap, build, configuration) for the full design rationale (evapotranspiration
 model, hydraulic zero-pressure handling, valve scheduling) and `doc/stractures.md` for the
@@ -41,12 +41,18 @@ they configure_file to empty strings and provisioning happens entirely at runtim
 
 Run `idf.py menuconfig` to adjust project-specific settings defined in `main/Kconfig.projbuild`:
 valve count (`DEVICE_MAX_VALVES`, must not exceed the `gpio_valve_<n>` entries in
-`components/board_manager/board_peripherals.yaml`), max programs per valve (`DEVICE_MAX_VALVE_CONFIG`), LCD
-presence (`DEVICE_LCD_ENABLE`), power-state valve limits (`DEVICE_MAX_SIMULTANEOUS_OPEN_VALVES` under
+`components/board_manager/board_peripherals.yaml`), max programs per valve (`DEVICE_MAX_VALVE_CONFIG`), AI module
+availability (`DEVICE_PLATFORM_AI_ENABLE`), the default of the enable masks (`DEVICE_DEFAULT_SW_HW_ENABLE`), power-state valve limits (`DEVICE_MAX_SIMULTANEOUS_OPEN_VALVES` under
 "Main Power ON", `DEVICE_MAX_ROUND_ROBIN_TIME_MINI` slice minutes under "Main Battery ON"), and SoftAP
 provisioning defaults (password, gateway/mask, SSID suffix). Valve GPIOs are declared in `components/board_manager/board_peripherals.yaml`
 (ESP Board Manager, `idf.py bmgr -b board_manager`), not in Kconfig. Changing them is a firmware
 rebuild, not a runtime option — pins are compiled in.
+
+Kconfig holds only compile-time limits. Which hardware is fitted and which software features run is
+set at runtime by the `ENABLE_HW` / `ENABLE_SW` bit masks in the `setup` NVS partition
+(`HardwareEnable` / `SoftwareEnable` in `components/flash/include/flash.h`), written by the phone app
+in Configuration Mode. A new bit goes into both `flash.h` and `components/protocol/schema/mod_types.yaml`;
+`gen_mod_types.py` fails the build when they disagree.
 
 The mains/battery options are defined in Kconfig but no firmware code reads them yet — the
 power-path behaviour is a design in `doc/PowerArchitecture.md` and `doc/PhysicalPlacement.md`

@@ -28,9 +28,8 @@ namespace Diagnostics {
         DS18B20 = (1 << 2),
         XDB401 = (1 << 3),
         WindSpeed = (1 << 4),
-        TSL2591 = (1 << 5),
         BoardTemp = (1 << 6),
-        All = SHT41 | BMP581 | TSL2591 | DS18B20 | XDB401 | WindSpeed | BoardTemp
+        All = SHT41 | BMP581 | DS18B20 | XDB401 | WindSpeed | BoardTemp
     };
 
     constexpr MaskStateOK operator|(MaskStateOK lhs, MaskStateOK rhs) {
@@ -90,7 +89,6 @@ esp_err_t init_telemetry() {
     Diagnostics::MaskStateOK state = Diagnostics::MaskStateOK::NoValue;
     ONLINE_STATE(state, master_bus_handler, sensorSHT, SHT41);
     ONLINE_STATE(state, master_bus_handler, sensorBMP, BMP581);
-    // ONLINE_STATE(state,master_bus_handler, sensorTSL25xx, TSL2591); - Disable until driver will be available
     ONLINE_STATE(state, onewire_bus_handle, sensorDS18B20, DS18B20);
     ONLINE_STATE(state, adc_handle, sensorXDB4xx, XDB401);
     ONLINE_STATE(state, adc_handle, sensorWind, WindSpeed);
@@ -100,7 +98,6 @@ esp_err_t init_telemetry() {
     //-----------------------------
     INIT_SENSOR(master_bus_handler,sensorSHT,SHT41)
     INIT_SENSOR(master_bus_handler,sensorBMP,BMP581)
-    // INIT_SENSOR(master_bus_handler,sensorTSL25xx,TSL2591) - Disable until driver will be available
     INIT_SENSOR(onewire_bus_handle,sensorDS18B20,DS18B20)
     INIT_SENSOR(adc_handle,sensorXDB4xx,XDB401)
     INIT_SENSOR(adc_handle,sensorWind,WindSpeed)
