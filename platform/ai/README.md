@@ -50,6 +50,9 @@ The pins are as wired on the mainboard (`../../hardware/mainboard/README.md`). T
 
 * Training runs on a Debian PC (12 cores). The training itself runs in C++; a Python wrapper is fine.
 * Data: IMS history files, downloaded by hand, plus the station's own telemetry.
+* The historical data is taken from the Israel Meteorological Service (IMS). It is IMS property and is not
+  published in this project. The training scripts ([training](training)) read the CSV files from a path given
+  at run time.
 * Climate change must be taken into account (Q37).
 * Model type, features, validation, storage on the S3 and the trainer layout: Q34 to Q42.
 

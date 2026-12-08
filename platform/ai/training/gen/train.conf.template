@@ -1,0 +1,22 @@
+# LightGBM training config. run_all.sh fills the @...@ fields.
+# The parameter values are starting points only: not tuned and not agreed.
+
+task = train
+objective = regression
+metric = l1,l2
+
+data = @TRAIN@
+valid = @VALID@
+header = true
+label_column = name:@LABEL@
+output_model = @MODEL@
+
+# Leave CPU for the rest of the system.
+num_threads = 10
+
+num_iterations = 500
+learning_rate = 0.05
+num_leaves = 31
+min_data_in_leaf = 100
+early_stopping_round = 50
+metric_freq = 50
