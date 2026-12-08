@@ -46,7 +46,7 @@ The battery floats across the bus at all times, so a mains loss causes no switch
 
 | | Mains present | Battery |
 |---|---|---|
-| Wi-Fi / SNTP / MQTT | On | **Off** (local schedule from the `config` partition, RTC clock) |
+| Wi-Fi / SNTP / MQTT | On | **Off** (local schedule from the `config` partition, C6 internal clock kept by the C6 lithium battery; no valid time, no schedule) |
 | ESP32-S3 companion | On | **Off** |
 | Valves open at once | set by `DEVICE_MAX_SIMULTANEOUS_OPEN_VALVES` (menuconfig under "Main Power ON", default 2, range 2-16; design range 2-4), starts staggered ~0.5 s | **1**, time-sliced round robin: each valve gets a slice of at most `DEVICE_MAX_ROUND_ROBIN_TIME_MINI` minutes (menuconfig under "Main Battery ON", default 10, range 5-30), then the next valve with remaining time, until all counters reach zero |
 | Valve switch order | Close old, wait ~1 s, open next (one-valve mode) | Same |
@@ -91,7 +91,7 @@ The battery floats across the bus at all times, so a mains loss causes no switch
 | Battery-state LED (slow blink) | Shows battery mode | No | Yes |
 | Config switch (GPIO 23) | Boot into Configuration Mode | Boot only | **Ignored** |
 
-**Not used in either path:** a 230 V to 24 VAC transformer, a 12 V to 230 V inverter, a mains/inverter changeover relay, a series DC-blocking capacitor, and the FireBeetle's own Li-ion charger (it only handles a single 3.7 V cell).
+**Not used in either path:** a 230 V to 24 VAC transformer, a 12 V to 230 V inverter, a mains/inverter changeover relay, a series DC-blocking capacitor, and the FireBeetle's own Li-ion charger (it only handles a single 3.7 V cell). That charger is used only for the optional 18650 cell of the C6 itself (see `hardware/mainboard/README.md`), which keeps the C6 and its clock running; it is not part of the 24 V paths.
 
 ## Estimated power (battery side)
 
@@ -106,4 +106,4 @@ Battery sizing for 12 h idle plus 3 h of one valve is about 13 Wh usable, so two
 ## Open decisions
 * **TBD:** how the 24 VAC converter regulates the valve voltage (built into the converter, or a separate stage).
 * **TBD:** select the 24 VAC converter. It must produce an acceptable waveform and voltage for the Galcon valves (run cool and quiet) and have an enable control. A square wave is acceptable if the valves tolerate it; otherwise use a sine-modulated H-bridge on a 36-42 V bus, or a 12 V sine inverter feeding a 24 V transformer.
-* Inputs and outputs for the mains-detect, battery sense, battery LED, 24 VAC converter enable, ESP32-S3 power enable and buzzer are decided: see the TCA9555 row above (the LCD has moved to the ESP32-S3, which is off on battery, so it no longer needs C6 pins). With 8 valves every safe GPIO on the FireBeetle 2 header is used (1, 4, 5, 6, 7, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, with 2 and 3 still free; 8 and 9 are boot-strapping pins, used only for the RS-485 RX and TX), so these use the TCA9555 I/O expander (U5, I2C 0x20) on the existing I2C bus. Battery sense needs no pin: the INA226 reads it over I2C. The RS-485 DE is on GPIO 15, and GPIO 2 and 3 are unused.
+* Inputs and outputs for the mains-detect, battery sense, battery LED, 24 VAC converter enable, ESP32-S3 power enable and buzzer are decided: see the TCA9555 row above (the LCD has moved to the ESP32-S3, which is off on battery, so it no longer needs C6 pins). With 8 valves every safe GPIO on the FireBeetle 2 header is used (1, 4, 5, 6, 7, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, with 2 and 3 still free; 8 and 9 are boot-strapping pins, used only for the RS-485 RX and TX), so these use the TCA9555 I/O expander (U5, I2C 0x20) on the existing I2C bus. Battery sense needs no pin: the BQ40Z80 gauge on the battery add-on reports it over SMBus. The RS-485 DE is on GPIO 15, and GPIO 2 and 3 are unused.

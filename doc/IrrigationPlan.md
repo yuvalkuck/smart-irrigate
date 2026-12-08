@@ -20,12 +20,12 @@ The AI module itself is described in [AI Platform](../platform/ai/README.md).
 * [Emergency watering](#emergency-watering)
 * [Suspend and resume](#suspend-and-resume)
 * [Clock](#clock)
+* [Where each setting lives](#where-each-setting-lives)
 * [Hardware requirements](#hardware-requirements)
 * [Platform Sensors: discovery and inventory](#platform-sensors-discovery-and-inventory)
 * [AI module](#ai-module)
 * [Phases](#phases)
 * [Later: backup battery mode](#later-backup-battery-mode)
-* [Documentation fixes](#documentation-fixes)
 
 ## Decisions
 
@@ -176,6 +176,51 @@ thresholds (hysteresis). It never changes the water amount. If it fails, the oth
   stored time after a power loss. It is only a lower bound, because the length of the outage is unknown.
 * To measure: the C6 current while awake. The battery life decides how long the time survives a power cut.
 
+## Where each setting lives
+
+Kconfig holds only compile-time limits (number of valves, programs per valve and so on). Everything in
+this plan is set at runtime, in one of four places:
+
+| Place | Written by | Holds |
+|---|---|---|
+| `ENABLE_HW` mask (`HardwareEnable`, `setup` NVS) | Phone app, Configuration Mode | Which hardware is fitted, and facts about how it is fitted |
+| `ENABLE_SW` mask (`SoftwareEnable`, `setup` NVS) | Phone app, Configuration Mode | Which software features run |
+| Site values (`setup` NVS keys) | Phone app, Configuration Mode | Numbers that describe the site |
+| Irrigation profile (`config` partition) | MQTT `Configuration` command | Everything about how the lines are watered |
+
+Runtime state that the device learns (line signatures, ET0 reference, accumulated ET0, suspend state,
+"not done" bits) is not configuration. It is kept in its own NVS namespace so a reboot keeps it.
+
+**New `HardwareEnable` bits** (proposal, next free bits; added to `flash.h` and `mod_types.yaml` together):
+
+| Bit | Name | Meaning |
+|---|---|---|
+| 0x800 | `SensorWindDirection` | AS5600 vane fitted on a Platform Sensors board |
+| 0x1000 | `SensorSoilMoisture` | Area soil moisture sensor fitted (ADS1115 #2). The existing `SensorSoile` stays for the soil temperature. |
+| 0x2000 | `ValveCurrent` | Valve current sensor fitted (ADS1115 #1 AIN3) |
+| 0x4000 | `FlowMeter` | Flow meter fitted (C6 GPIO 2 or 3) |
+| 0x8000 | `PressureAfterFilter` | ON: the pressure sensor is after the filter. OFF: before it. |
+
+**New `SoftwareEnable` bits** (proposal):
+
+| Bit | Name | Meaning |
+|---|---|---|
+| 0x02 | `AutoEmergency` | Automatic emergency watering before a forecast hot day |
+| 0x04 | `AutoResume` | Automatic resume after a suspend (the triggers per valve are in the profile) |
+| 0x08 | `LineCalibration` | Scheduled line calibration and the fault checks |
+| 0x10 | `StrictTime` | ON: no scheduled watering without a synchronised time. OFF: after a power loss, restart from the last time stored in flash. |
+
+With `DEVICE_DEFAULT_SW_HW_ENABLE` all bits start ON, so each bit is named so that ON is the safe value.
+
+**New site values** (`setup` NVS keys, a new `site` section in `mod_types.yaml`): `LATITUDE`,
+`ELEVATION` (for ET0), `WIND_NORTH_OFFSET` (for the vane). The phone also sends the current time in
+Configuration Mode; it is set, not stored.
+
+**Irrigation profile** (`config` partition, protocol revision 2): the [line parameters](#line-parameters),
+emergency caps, auto resume triggers per valve and the maximum suspend days, the calibration schedule,
+the soil moisture wet and dry thresholds, and the minimum and maximum adjust factor. Suspend and resume
+are commands, not part of the stored profile.
+
 ## Hardware requirements
 
 For the PCB design.
@@ -262,16 +307,3 @@ The S3 has no battery. It is fed from the main box 5 V through the P13 switch, s
 | S3 on demand | On the backup battery the S3 is off (P13). The C6 switches it on for one forecast and off again. See [AI Platform](../platform/ai/README.md#power). |
 | History on the C6 | The C6 keeps its own 72 h ring buffer (about 3 KB), because the S3 is off on the backup battery. |
 | No network | The C6 stores telemetry in an internal flash partition (about 6 KB per day) and sends it when the network returns. |
-
-## Documentation fixes
-
-To do when the plan is applied:
-
-* Valve count: `CLAUDE.md` says 6, `README.md` and Kconfig say 8.
-* `doc/stractures.md` and `configuration.h` show different `Task` and `Program` layouts.
-* `doc/ProjectConfiguration.md`: battery voltage "read by the INA226", which is cancelled. The SNTP
-  paragraph says no hardware RTC is needed; add the "time valid" rule.
-* `doc/PowerArchitecture.md`: battery mode says "RTC clock"; it is the C6 internal clock.
-* `doc/PowerArchitecture.md` says the FireBeetle Li-ion charger is not used, but the C6 has its own
-  lithium battery. Align the text.
-* TSL2591: dropped from the design, but `sensor_tsl2591.*` and the `TSL2591` bit in `telemetry.cpp` remain.

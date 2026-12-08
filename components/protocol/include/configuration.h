@@ -13,8 +13,10 @@ extern "C" {
             |--- program
                 |--- task
 */
-#define ProgramTyNormal = 0x01
-#define ProgramTyEmergency = 0x02
+enum ProgramType : uint8_t {
+    ProgramTyNormal    = 0x01,
+    ProgramTyEmergency = 0x02
+};
 
 typedef struct {
     uint8_t hours; // 0-23

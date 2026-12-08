@@ -8,7 +8,7 @@ menu "Device Scale Configuration"
 
     config DEVICE_MAX_VALVE_CONFIG
         int "Maximum single valve setups"
-        default 4
+        default 6
         help
             The maximum number of setups a valve can handle.
 

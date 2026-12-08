@@ -26,41 +26,45 @@ enum Command {
     // CommandGetActiveStatus = 6,
     // CommandGetNextTask = 7,
     /* Segment 2 */
-    CommandRestart = 16
+    CommandRestart = 11
 };
 ```
 The content of Command enum can change depend on BaseCommand revision.
 # Configuration
-configuration is based on BaseCommand structure and contains the following:
+configuration is based on BaseCommand structure and contains the following
+(as in `components/protocol/include/configuration.h`, packed to 4 bytes):
 
 ```C++
 typedef struct {
-    uint16_t startTime;
+    uint8_t hours;    // 0-23
+    uint8_t minutes;  // 0-59
     uint16_t duration;
 } Task;
 
 typedef struct {
-    uint16_t len; // length in bytes of Program
-    uint16_t type;
+    uint8_t noTasks;
+    uint8_t type;     // ProgramTyNormal = 0x01, ProgramTyEmergency = 0x02
+    uint16_t padding;
     Task tasks[];
 } Program;
+// program len = sizeof(Program) + noTasks * sizeof(Task)
 
 typedef struct {
-    uint16_t len;
     uint8_t noPrograms;
     uint8_t valveId;
     Program programs[];
 } Valve;
+// valve len = sizeof(Valve) + noPrograms * program len
 
 typedef struct {
     BaseCommand command;
     uint32_t timestamp;
     uint8_t todayIndex;
     uint8_t noValves;
-    uint16_t len;
+    uint16_t padding = 0;
     Valve valves[];
-} Configuraion;
+} Configuration;
 ```
 
-
-
+Revision 2 adds the line parameters, the emergency source and the suspend commands: see
+[Irrigation Plan](IrrigationPlan.md#line-parameters). The layout is decided when it is implemented.
