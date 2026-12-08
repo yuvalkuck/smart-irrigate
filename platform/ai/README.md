@@ -51,7 +51,7 @@ The pins are as wired on the mainboard (`../../hardware/mainboard/README.md`). T
 * Training runs on a Debian PC (12 cores). The training itself runs in C++; a Python wrapper is fine.
 * Engine: LightGBM, run as its C++ CLI from the Python scripts in [training](training).
 * Data: IMS history files, downloaded by hand, plus the station's own telemetry.
-* IMS station Beit Dagan. IMS gives the weather station and the radiation station ("בית דגן קרינה") in one
+* IMS 10-minute data, 10 years, station Beit Dagan. IMS gives the weather station and the radiation station ("בית דגן קרינה") in one
   file, one below the other; the scripts join them into one table by UTC time.
 * Time is UTC inside the system. The user sees the local time of the country.
 * A day runs from sunrise to sunset. Night is not used for now.

@@ -127,7 +127,6 @@ Each question carries a proposal. A proposal is not a decision.
 
 | ID | Question | Proposal |
 |---|---|---|
-| Q43 | Which IMS files, which station, which period? | 10-minute data, nearest station, 5+ years. |
 | Q44 | Is the station calibrated against the IMS data? | Run side by side for a few weeks; map the solar panel value to W/m². |
 | Q45 | Is telemetry stored on the central server for training? | A subscriber that stores telemetry and events. |
 | Q52 | Without a network, where does the C6 keep telemetry? | An internal flash partition (about 6 KB per day), sent when the network returns. |
