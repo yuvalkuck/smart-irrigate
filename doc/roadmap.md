@@ -65,7 +65,7 @@ The tasks are in two tables. **Open tasks** (Plan and Progress) are the future a
 | 21 | Plan | Water amount | The conditions make the user program longer or shorter (measure: Q54). Low pressure: the run is completed. No pressure: "not done", deferred until there is pressure. No pressure reading: no valve opens. Automatic pre-watering on unexpected heat. Open: Q54, Q1 to Q3, Q7, Q8, Q15, Q16. |
 | 22 | Plan | Clock | Time from SNTP, or from the phone without Wi-Fi. Optional hourly time save to flash, can be switched off. Open: Q20, Q21. |
 | 23 | Plan | IMS data | IMS history downloaded by hand as files. Open: Q43, Q44. |
-| 24 | Plan | AI training | On Debian, C++ with a Python wrapper. Open: Q34 to Q42. |
+| 24 | Plan | AI training | On Debian, LightGBM run as its C++ CLI from Python scripts (`platform/ai/training`). Open: Q35 to Q42, Q55 to Q58. |
 | 25 | Plan | AI module firmware | UART link to the C6, forecast to the C6. Open: Q32, Q33, Q38 to Q41. |
 
 ## Closed tasks
