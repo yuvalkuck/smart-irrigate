@@ -27,9 +27,9 @@ Each question carries a proposal. A proposal is not a decision.
 
 | ID | Question | Proposal |
 |---|---|---|
-| Q54 | What measures water demand: ET0 (FAO-56 Penman-Monteith), something the model learns from the data, or something else? | Not decided. Owner's points: FAO-56 has no area parameters and the climate is changing; a formula alone misses a hamsin that comes within a day; the user program cannot stand in for the plants' need (the user may add drippers), so the system must not depend on the end user. Q1, Q2, Q3, Q8, Q15, Q17, Q32, Q37, Q41 depend on this answer. |
+| Q54 | How do the station's sensor readings become a weather water demand: ET0 (FAO-56 Penman-Monteith) computed from the readings, something the model learns from the data, or something else? | Not decided. Owner's points: a formula alone misses a hamsin that comes within a day; the climate is changing. Q1, Q3, Q8, Q15, Q17, Q32, Q37, Q41 depend on this answer. |
 | Q1 | How is the baseline run time scaled by ET0? | Depends on Q54. `run time = baseline × ET0 now (or forecast) / ET0 reference`, where the ET0 reference is taken when the user sets the program, with a minimum and maximum factor. |
-| Q2 | Are FAO-56 crop coefficient (Kc) tables used at all? | Depends on Q54. Owner: the tables are not accurate (no area parameters, climate change), and the user program cannot replace Kc. |
+| Q2 | FAO-56 growth stages and Kc per crop: who enters the crop type and planting date, and how is Kc corrected for the area and for climate change? | Not a decision. The user enters crop type and planting date once per season; the correction comes from the system's own data or the area soil moisture sensor. |
 | Q3 | Which site values does the ET0 formula use, and where are they set? | Depends on Q54. Latitude and elevation, set once per site (see Q22). |
 
 ## Line parameters
@@ -122,6 +122,16 @@ Each question carries a proposal. A proposal is not a decision.
 | Q56 | How is soil temperature obtained for training? | Not a decision. IMS Beit Dagan has no soil temperature. Open. |
 | Q57 | How does the S3 run a LightGBM model? LightGBM has no MCU inference. | Not a decision. Convert the trees to C/C++, or write a small tree evaluator over `model.txt`. |
 | Q58 | Do the training scripts stay in Python (a one-time data step) or move to C++? | Not a decision. Open. |
+| Q59 | How is an unusual event defined in the history? | Not a decision. A fixed rule (for example temperature up X °C in Y hours, humidity down, east wind), or any large gap between the actual conditions and the daily prediction. |
+| Q60 | Is predicting the start of an event and predicting how it develops one model or two? Is it the same model as the daily prediction? | Not a decision. Open. |
+| Q61 | When is extra water given during the day? | Not a decision. Predicted event: more water in the morning watering. Caught during the day: in the evening, after the peak. At noon only on a hard trigger (very high temperature with very low humidity, or the line's sensitivity, Q4). |
+| Q62 | What limits the extra water? | Not a decision. A daily cap per line, a minimum gap between waterings, the area soil moisture sensor as a stop. Small portions (tomatoes are hurt by swings in soil moisture). |
+| Q63 | A tree model (LightGBM) cannot predict beyond what it saw in training. How does it handle a year hotter than all 10 years? | Not a decision. Predict the change compared with the background, or add a linear trend part (LightGBM `linear_tree`, or a yearly trend line on top). |
+| Q64 | 10 years may hold only a few dozen real events. Is that enough to learn how events develop? | Not a decision. Open. |
+| Q65 | Rainy and dry winters come in waves. 10 years at one station is too few to predict them. Are they used as context, and where does the device get the rain value (no rain sensor)? | Not a decision. Use "last winter's rain compared with the average" as context, from the IMS file or the user, or leave it out. |
+| Q66 | Does the event logic work in both directions (a sudden cool-down takes water away from the next watering)? | Not a decision. Open. |
+| Q67 | Who acts on an event when the S3 is off (backup battery)? | Not a decision. A rule on the C6 that works without the S3. |
+| Q68 | Is frost in scope? If yes: what action (water the day before, skip the early morning watering, alert only), an output for a fan or relay, and does night data come back into training? | Not a decision. Drip helps only a little against frost. Fans work on calm, clear nights. Frost is a night event, but training now uses only the day. |
 
 ## Data
 

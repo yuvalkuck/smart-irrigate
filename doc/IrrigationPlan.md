@@ -36,11 +36,28 @@ the software settle first; the board comes after.
 
 ## Water amount
 
-* The user gives a program. The system makes each watering longer or shorter by the conditions.
-* What measures the conditions (water demand) is open: Q54. Scaling: Q1. Crop coefficients: Q2. Site
-  values: Q3.
-* The system holds all the data it needs itself. It does not depend on the end user to describe the
-  plants' water need.
+Three layers:
+
+1. **User program.** The user estimates how much water the plants need when the program is set. This is
+   the base.
+2. **Daily prediction.** The AI prediction adds or subtracts water from the user program for the coming day.
+3. **Sensors.** The station's sensors detect unexpected behaviour during the day (hamsin, frost) and decide
+   what to do with it. Water given now has to cover the time until the next watering, so the system must
+   estimate how an event will develop. The history is used to find past events and learn how they
+   developed.
+
+* Water need comes from two parts:
+  * **Weather:** measured by the station's own sensors. How the readings become water demand: Q54.
+  * **Plant size:** a bigger plant loses more water. The FAO-56 growth stages and crop coefficients (Kc)
+    per crop are used, from the planting date. The tables are a starting point only: they have no area
+    parameters and do not follow climate change. Inputs and correction: Q2.
+* The climate is getting warmer year by year, and a hotter year makes the events harder. The model has to
+  include this trend (Q37, Q63).
+* Watering at noon loses water to evaporation, but extra water during the day is sometimes needed and is
+  allowed. When: Q61.
+* Too much water also harms the plants. Limits: Q62.
+* The system must not depend on the end user to change the program as the plants grow or the weather
+  changes. Scaling: Q1. Site values: Q3.
 * Plant information per line: Q4. Hydraulic information per line: Q5. Storage: Q6.
 
 ## Water pressure
