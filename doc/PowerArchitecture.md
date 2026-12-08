@@ -46,7 +46,7 @@ The battery floats across the bus at all times, so a mains loss causes no switch
 
 | | Mains present | Battery |
 |---|---|---|
-| Wi-Fi / SNTP / MQTT | On | **Off** (local schedule from the `config` partition, C6 internal clock kept by the C6 lithium battery; no valid time, no schedule) |
+| Wi-Fi / SNTP / MQTT | On | **Off** (local schedule from the `config` partition, C6 internal clock kept by the C6 lithium battery) |
 | ESP32-S3 companion | On | **Off** |
 | Valves open at once | set by `DEVICE_MAX_SIMULTANEOUS_OPEN_VALVES` (menuconfig under "Main Power ON", default 2, range 2-16; design range 2-4), starts staggered ~0.5 s | **1**, time-sliced round robin: each valve gets a slice of at most `DEVICE_MAX_ROUND_ROBIN_TIME_MINI` minutes (menuconfig under "Main Battery ON", default 10, range 5-30), then the next valve with remaining time, until all counters reach zero |
 | Valve switch order | Close old, wait ~1 s, open next (one-valve mode) | Same |

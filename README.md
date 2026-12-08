@@ -23,10 +23,11 @@
   * [Connection overview](doc/PhysicalPlacement.md#connection-overview)
 * [Roadmap](doc/roadmap.md)
 * [Irrigation Plan](doc/IrrigationPlan.md)
-  * [How the water amount is set](doc/IrrigationPlan.md#how-the-water-amount-is-set)
-  * [Line calibration and fault detection](doc/IrrigationPlan.md#line-calibration-and-fault-detection)
+  * [Rules](doc/IrrigationPlan.md#rules)
+  * [Water pressure](doc/IrrigationPlan.md#water-pressure)
   * [Suspend and resume](doc/IrrigationPlan.md#suspend-and-resume)
   * [Hardware requirements](doc/IrrigationPlan.md#hardware-requirements)
+* [Open Questions](doc/OpenQuestions.md)
 * [AI Platform (ESP32-S3)](platform/ai/README.md)
 * [Heat and Environment](doc/HeatAndEnvironment.md)
 * [Building from Scratch](doc/BuildingFromScratch.md)
@@ -44,7 +45,7 @@
 ### System Tiers
 Smart Irrigate is designed to operate as a three-tier system, from a fully autonomous single unit up to a fleet managed by a central control server:
 * **Standalone Irrigation Computer:** The ESP32-C6 unit described above can run entirely on its own. It accepts a configuration (valve schedules, environmental baselines, thresholds) pushed from a phone app during provisioning or from a server over MQTT, and independently drives the valve relays according to that configuration and its own sensor readings — no continuous connection to a backend is required for it to keep irrigating correctly.
-* **Companion AI Module (ESP32-S3):** A second, chained ESP32-S3 module collects the microclimate and water-supply data streamed by the irrigation computer and runs local AI/ML inference to forecast the coming water demand (ET0 for the next 24 to 72 hours) and the heat (hamsin) risk, from the station's own data. It sends these values to the irrigation computer, which decides how to apply them; it never writes the configuration itself. Inference always runs standalone on the ESP32-S3 itself — it does not require the central server to function. The model it runs, however, is trained offline on an external server, using telemetry collected from the station together with free historical data pulled from existing meteorological services; the trained model is then pushed down to the ESP32-S3 for local inference.
+* **Companion AI Module (ESP32-S3):** A second, chained ESP32-S3 module collects the microclimate and water-supply data streamed by the irrigation computer and runs local AI/ML inference to adapt the irrigation configuration to observed and forecast weather conditions. Inference always runs standalone on the ESP32-S3 itself — it does not require the central server to function. The model it runs, however, is trained offline on an external server, using telemetry collected from the station together with historical data from the Israel Meteorological Service, downloaded by hand as files (the system has no external network); the trained model is then pushed down to the ESP32-S3 for local inference.
 * **Central Control Server:** A backend service capable of managing a fleet of many standalone irrigation computers simultaneously. It ingests each unit's microclimate telemetry, status, and irrigation event history over MQTT, and can push updated configurations to any unit. It also coordinates with each unit's companion AI module, updating the AI's plan when broader, cross-site or historical data (e.g. regional weather trends) warrants a change beyond what the local AI module alone would decide.
   * It is possible to use only a single device with central control server. 
 
@@ -116,7 +117,7 @@ Smart Irrigate explicitly avoids relying on a high density of localized ground m
 * **Thermal Inertia & Soil Mass Tracking:** A ruggedized, single-point digital thermometer (DS18B20) is deployed just below the topsoil layer. This serves as a thermal anchor, tracking core soil temperature trends against rapid shifts in air temperature to accurately determine evaporation behavior influenced by soil thermal mass.
 * **Boundary Layer Wind Dynamics (Active Analog Processing):** To account for wind stripping away the humid air layer around leaves and increasing plant water loss, the system actively processes live wind speed metrics. An analog wind sensor continuously tracks ambient velocities up to 30 meters per second with a high-accuracy resolution of 0.1 meters per second. The edge logic combines this velocity data with local temperature and humidity readings, automatically increasing watering durations during windy periods to compensate for faster soil drying.
 * **Barometric Weather Prediction & Seasonal Inflection Tracking:** The system monitors short-term barometric pressure tendencies using the BMP581 to anticipate regional rain fronts, adjusting upcoming irrigation volumes dynamically. On a macro-scale, the device cross-references its real-time atmospheric tracking with historical trends sent via the MQTT broker to map seasonal inflections (e.g., changes in solar intensity, regional winds, and seasonal dry spells). This atmospheric data profile allows the system to accurately predict landscape water depletion across the entire zone without deploying numerous spot-checking ground probes.
-* **Environmental Compensation (Adaptive Volume):** The user program is the baseline. The system computes the reference evapotranspiration (ET0, FAO-56 Penman-Monteith) from the air temperature, humidity, wind speed and solar load, and scales each watering by the ratio of the current (or forecast) ET0 to the ET0 at the time the program was set. Details: [Irrigation Plan](doc/IrrigationPlan.md#how-the-water-amount-is-set).
+* **Environmental Compensation (Adaptive Volume):** The user program is the baseline. The system measures the conditions as the reference evapotranspiration (ET0, FAO-56 Penman-Monteith) from the air temperature, humidity, wind speed and solar load, and makes each watering longer or shorter by it. The exact scaling is an open question ([Q1](doc/OpenQuestions.md#water-amount)).
 
 ### Hydraulic Feedback & Healing (Zero-Pressure Handling)
 * If the system opens a relay to actuate a valve but the XDB401 transmitter reports a **"No Water Pressure"** state (indicating a dry main line, pump failure, or supply cutoff), the controller proactively shuts down the valve to protect hardware and avoid dry cycling.
@@ -128,14 +129,14 @@ The device natively manages a matrix of **8 independent physical water valves** 
 * **Independent Water Events:** The system tracks up to **6 distinct optional water events per valve** (totaling up to 48 distinct schedulable runtime blocks across the device). Each event is evaluated against incoming MQTT operational profiles and adjusted by the macro-environmental compensation engine.
 * **Compile-Time Hardware Constraints:** Because the hardware layout binds each independent valve relay to a dedicated physical microcontroller pin, the GPIO mapping is rigidly locked into the project's compilation layer using **ESP-IDF Kconfig (`Kconfig.projbuild`)**. Modifying or shifting these pin allocations requires rebuilding the firmware via the build system, safeguarding the running application from runtime pin conflicts or accidental software rewires.
 
-### Irrigation Logic and AI (plan)
-The full plan is in [Irrigation Plan](doc/IrrigationPlan.md). In short:
-* **Water amount:** relative to the user's baseline program, scaled by ET0. The user gives one sensitivity category per line (sensitive, normal, tolerant), not crop coefficients.
-* **Low pressure:** the run is extended until the line has had its effective watering time. No pressure: the event is marked "not done", deferred and caught up later. No pressure reading at all: no valve is opened.
-* **Line calibration:** each line is opened alone and its pressure drop on the main line is its signature. Together with the valve current, it finds valves that do not open, coil faults, leaks, changed or clogged lines and a clogging filter.
-* **Emergency watering:** manual, or automatic before a forecast hot day, within limits per line.
-* **Suspend and resume:** the user can suspend irrigation (for example after rain). It resumes by date, by accumulated ET0, by a heat forecast, by an optional area soil moisture sensor, or after a maximum number of days.
-* **AI module:** forecasts ET0 for the next 24 to 72 hours and the heat (hamsin) risk from local data only. The irrigation computer always decides.
+### Irrigation Plan
+Decided points: [Irrigation Plan](doc/IrrigationPlan.md). Open points: [Open Questions](doc/OpenQuestions.md). In short:
+* **No external network:** nothing downloads or updates from outside; no weather forecast service.
+* **Low pressure:** the run is completed. No pressure: the event is marked "not done" and deferred until there is pressure. No pressure reading at all: no valve is opened.
+* **Line calibration:** each line is opened alone to learn what to expect from it and to check its valve. The valve current is measured too.
+* **Emergency watering:** manual, and automatic pre-watering when unexpected heat comes between waterings.
+* **Suspend and resume:** the user can suspend irrigation; it resumes by time, or by a change in temperature if the user forgot. An optional area soil moisture sensor can stop irrigation.
+* **AI module:** forecasts from its model and the collected data only, so the plants can be prepared (for example for a hamsin).
 
 ---
 
@@ -150,6 +151,6 @@ The full plan is in [Irrigation Plan](doc/IrrigationPlan.md). In short:
 | XDB401 | Water line pressure, for no-water detection. |
 | Analog wind sensor (0-5 V) | Wind speed from 0 to 30 m/s. |
 | AS5600 magnetic vane (planned) | Wind direction, for hamsin (east wind) detection. Analog output, on the Platform Sensors. |
-| Valve current sensor (planned) | Current on the common 24 VAC line, to confirm that a valve coil is driven. |
-| Capacitive soil moisture (planned, optional) | One sensor for the whole area. Only suspends and resumes irrigation; it does not change the water amount. |
-| Flow meter (planned, optional) | Pulse output. Fault detection only (leaks, open pipes). |
+| Valve current sensor (planned) | Current on the common 24 VAC line, to tell an electrical valve fault from a hydraulic one. |
+| Soil moisture (planned, optional) | One sensor for the whole area. Used to stop irrigation; it does not change the water amount. |
+| Flow meter (planned, optional) | Fault detection only. |
