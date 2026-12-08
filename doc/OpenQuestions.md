@@ -109,7 +109,6 @@ Each question carries a proposal. A proposal is not a decision.
 |---|---|---|
 | Q32 | What exactly does the model output? | Depends on Q54. ET0 for the next 24, 48 and 72 h, a heat (hamsin) risk, each with a confidence. |
 | Q33 | Does the S3 ever change the irrigation configuration, or only send values to the C6? | Only send values; the C6 decides. |
-| Q34 | Which model type? | LightGBM, compared later with XGBoost and CatBoost. |
 | Q35 | Which input features? | Pressure change over 3, 12, 24 h; dew point depression; humidity trend; solar; wind speed; wind direction (sin/cos, hours of east wind); 7-day trends; hour of day; day of year. |
 | Q36 | How is the model validated? | Leave one whole year (or season) out. |
 | Q37 | How is climate change handled? | Depends on Q54. Retrain on a schedule with a rolling window (latest 5 years), weight recent years more, compare the forecast with the actual ET0 every month. |
@@ -119,6 +118,10 @@ Each question carries a proposal. A proposal is not a decision.
 | Q41 | What does the S3 answer when the history is too short? | Depends on Q54. "Unknown"; the C6 uses today's ET0. |
 | Q51 | On the backup battery, who keeps the history the S3 needs? | The C6 keeps a 72 h ring buffer (about 3 KB) and sends it with `history` after it switches the S3 on. |
 | Q42 | Trainer layout and commands? | `components/features` shared with the firmware, `trainer/` host project, `data/` outside git. Commands `features`, `train`, `export`. |
+| Q55 | What does the model predict (the label)? | Not a decision. Forecast today before the first watering and tomorrow when a cycle ends. During the day the device compares its sensor readings with yesterday's forecast, and adds water when they are very different. What value is forecast: Q54. What "very different" means: open. |
+| Q56 | How is soil temperature obtained for training? | Not a decision. IMS Beit Dagan has no soil temperature. Open. |
+| Q57 | How does the S3 run a LightGBM model? LightGBM has no MCU inference. | Not a decision. Convert the trees to C/C++, or write a small tree evaluator over `model.txt`. |
+| Q58 | Do the training scripts stay in Python (a one-time data step) or move to C++? | Not a decision. Open. |
 
 ## Data
 

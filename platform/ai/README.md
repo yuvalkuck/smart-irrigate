@@ -49,12 +49,17 @@ The pins are as wired on the mainboard (`../../hardware/mainboard/README.md`). T
 ## Training
 
 * Training runs on a Debian PC (12 cores). The training itself runs in C++; a Python wrapper is fine.
+* Engine: LightGBM, run as its C++ CLI from the Python scripts in [training](training).
 * Data: IMS history files, downloaded by hand, plus the station's own telemetry.
+* IMS station Beit Dagan. IMS gives the weather station and the radiation station ("בית דגן קרינה") in one
+  file, one below the other; the scripts join them into one table by UTC time.
+* Time is UTC inside the system. The user sees the local time of the country.
+* A day runs from sunrise to sunset. Night is not used for now.
 * The historical data is taken from the Israel Meteorological Service (IMS). It is IMS property and is not
   published in this project. The training scripts ([training](training)) read the CSV files from a path given
   at run time.
 * Climate change must be taken into account (Q37).
-* Model type, features, validation, storage on the S3 and the trainer layout: Q34 to Q42.
+* Model type, features, validation, storage on the S3 and the trainer layout: Q35 to Q42, Q55 to Q58.
 
 ## LCD2004
 
