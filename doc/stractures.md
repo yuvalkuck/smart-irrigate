@@ -66,5 +66,5 @@ typedef struct {
 } Configuration;
 ```
 
-Revision 2 adds the line parameters, the emergency source and the suspend commands: see
-[Irrigation Plan](IrrigationPlan.md#line-parameters). The layout is decided when it is implemented.
+New fields for the planned features are an open question: see
+[Open Questions](OpenQuestions.md#line-parameters) (Q6).

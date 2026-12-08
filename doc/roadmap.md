@@ -57,16 +57,16 @@ The tasks are in two tables. **Open tasks** (Plan and Progress) are the future a
 | 13 | Plan | Firmware for the power design | Implement what the Power Architecture describes. Mains-detect and battery mode, the mains valve limit, the battery round robin, Wi-Fi and S3 off on battery, a maximum open time per valve. |
 | 14 | Plan | Live test run | Run the system for real, even without the large battery. Failure tests: power cut, Wi-Fi loss, no water pressure, a dead sensor, a reboot mid-watering (the valves must close in every case). Measure the real power draw to check the estimates, then size the battery. Confirm OTA updates or serial access with the boxes closed. |
 | 15 | Plan | Outdoor soak test | Find weather and drift problems. A few weeks outdoors: condensation, heat in the main box, UV on the cables. Calibrate the wind and pressure sensors. |
-| 16 | Plan | Hardware requirements of the plan | Add to the PCB design what [Irrigation Plan](IrrigationPlan.md#hardware-requirements) lists: ADS1115 #2 (0x49) with the area soil moisture input, valve current on ADS1115 #1 AIN3, optional flow meter pulse input (C6 GPIO 2 or 3), Platform Sensors wind direction input, AUX input and 1 MΩ pull-ups for disconnect detection. |
-| 17 | Plan | Protocol revision 2 | Line parameters (dripper type, minimum pressure, sensitivity, emergency limits, auto resume), emergency source (manual, auto), suspend and resume commands, time field in the SoftAP payload. |
-| 18 | Plan | Suspend and resume | User suspend (whole system or one valve), automatic resume by date, ET0, heat, soil moisture or maximum days. MQTT event with the reason. |
-| 19 | Plan | Line calibration | Pressure-drop signature per line, valve current check, fault table, filtering of external use, filter check, sensor position (before or after the filter) in the configuration. |
-| 20 | Plan | Platform discovery | UID discovery, address assignment, inventory register, health check, wind direction register. |
-| 21 | Plan | Water balance | ET0 (FAO-56), adjust factor relative to the baseline, reactive automatic emergency, "time valid" rule. |
-| 22 | Plan | Telemetry store | Server subscriber that stores the telemetry and the events. Start as early as possible. |
-| 23 | Plan | IMS data and calibration | IMS API token, 5+ years of history, station calibration against it. |
-| 24 | Plan | AI training | Shared features library, LightGBM, ET0 and heat-risk targets, validation, model export. See [AI Platform](../platform/ai/README.md#building-the-model). |
-| 25 | Plan | AI module firmware | UART protocol (`frame`, `history`, `infer`), history, hourly inference, model partition, answer to the C6. |
+| 16 | Plan | Hardware requirements of the plan | Add to the PCB design what [Irrigation Plan](IrrigationPlan.md#hardware-requirements) lists: valve current on ADS1115 #1 AIN3, ADS1115 #2 (0x49) for the optional area soil moisture sensor, optional flow meter connector, wind direction input and disconnect detection on the Platform Sensors. |
+| 17 | Plan | Configuration for the new features | Configuration fields for the line information, emergency, suspend and the new enable bits. Open: Q4 to Q6, Q14, Q22 to Q25 in [Open Questions](OpenQuestions.md). |
+| 18 | Plan | Suspend and resume | User suspend; resume by time, or by a change in temperature if the user forgot; optional area soil moisture sensor to stop irrigation. Open: Q17 to Q19. |
+| 19 | Plan | Line calibration | Open each line alone to learn what to expect from it and to check its valve; valve current; garden tap on the same line handled in the background; sensor position (before or after the filter) in the configuration. Open: Q9 to Q13. |
+| 20 | Plan | Platform discovery | The C6 asks who is there, gets each board's UID and sensor inventory, gives addresses. Each board finds its connected sensors. Open: Q30, Q31. |
+| 21 | Plan | Water amount | ET0 (FAO-56) makes the user program longer or shorter. Low pressure: the run is completed. No pressure: "not done", deferred until there is pressure. No pressure reading: no valve opens. Automatic pre-watering on unexpected heat. Open: Q1 to Q3, Q7, Q8, Q15, Q16. |
+| 22 | Plan | Clock | Time from SNTP, or from the phone without Wi-Fi. Optional hourly time save to flash, can be switched off. Open: Q20, Q21. |
+| 23 | Plan | IMS data | IMS history downloaded by hand as files. Open: Q43, Q44. |
+| 24 | Plan | AI training | On Debian, C++ with a Python wrapper. Open: Q34 to Q42. |
+| 25 | Plan | AI module firmware | UART link to the C6, forecast to the C6. Open: Q32, Q33, Q38 to Q41. |
 
 ## Closed tasks
 
