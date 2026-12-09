@@ -106,18 +106,17 @@ Each question carries a proposal. A proposal is not a decision.
 
 | ID | Question | Proposal |
 |---|---|---|
-| Q32 | What exactly does the model output? | ET0 for the next 24, 48 and 72 h, a heat (hamsin) risk, each with a confidence. |
+| Q32 | Besides the ET0 forecasts (short and long models), what else does the S3 output? | A heat (hamsin) risk, each value with a confidence. |
 | Q33 | Does the S3 ever change the irrigation configuration, or only send values to the C6? | Only send values; the C6 decides. |
 | Q35 | Which input features? | Pressure change over 3, 12, 24 h; dew point depression; humidity trend; solar; wind speed; wind direction (sin/cos, hours of east wind); 7-day trends; hour of day; day of year. |
 | Q36 | How is the model validated? | Leave one whole year (or season) out. |
 | Q37 | How is climate change handled? | Retrain on a schedule with a rolling window (latest 5 years), weight recent years more, compare the forecast with the actual ET0 every month. |
 | Q38 | How is the model stored and updated on the S3? | As data in its own flash partition (version header, CRC), read by a small interpreter, with a default model built into the firmware. |
 | Q39 | C6 ↔ S3 messages? | `frame`, `history`, `infer` (C6 → S3), `forecast` (S3 → C6). |
-| Q40 | How much history does the S3 keep, and how often does it run? | 72 h to 30 days in flash; inference every hour. |
+| Q40 | How much history does the S3 keep? | 72 h to 30 days in flash. (The short model runs once a day.) |
 | Q41 | What does the S3 answer when the history is too short? | "Unknown"; the C6 uses today's ET0. |
 | Q51 | On the backup battery, who keeps the history the S3 needs? | The C6 keeps a 72 h ring buffer (about 3 KB) and sends it with `history` after it switches the S3 on. |
 | Q42 | Trainer layout and commands? | `components/features` shared with the firmware, `trainer/` host project, `data/` outside git. Commands `features`, `train`, `export`. |
-| Q55 | What does the model predict (the label)? | Not a decision. Forecast today before the first watering and tomorrow when a cycle ends. During the day the device compares its sensor readings with yesterday's forecast, and adds water when they are very different. What value is forecast (the evaporation for the coming day?): open. What "very different" means: open. |
 | Q56 | How is soil temperature obtained for training? | Not a decision. IMS Beit Dagan has no soil temperature. Open. |
 | Q57 | How does the S3 run a LightGBM model? LightGBM has no MCU inference. | Not a decision. Convert the trees to C/C++, or write a small tree evaluator over `model.txt`. |
 | Q58 | Do the training scripts stay in Python (a one-time data step) or move to C++? | Not a decision. Open. |
@@ -133,6 +132,9 @@ Each question carries a proposal. A proposal is not a decision.
 | Q68 | Is frost in scope? If yes: what action (water the day before, skip the early morning watering, alert only), an output for a fan or relay, and does night data come back into training? | Not a decision. Drip helps only a little against frost. Fans work on calm, clear nights. Frost is a night event, but training now uses only the day. |
 | Q69 | Is the line coefficient one multiplier on the amount, or also a maximum per watering? (Sandy soil and a pot let water pass below the roots, so they may need shorter, more frequent waterings.) | Not a decision. Open. |
 | Q70 | Rain model on the device: what does it output (rain yes/no, rough amount), and when does it hold a watering? | Not a decision. Open. |
+| Q71 | Installation outside Israel: where does the training data come from, and is a model built per region? | Not a decision. Open (lower priority). |
+| Q72 | At what time does the daily check run? | Not a decision. Before the first watering of the day. |
+| Q73 | Is the evaporation sum over the full 24 hours, or over the day only (training now uses sunrise to sunset)? | Not a decision. Full 24 hours, as FAO-56 daily ET0; night evaporation is small but not zero. |
 
 ## Data
 

@@ -183,4 +183,5 @@ For the PCB design.
 
 The AI module (ESP32-S3) forecasts from its own model and the collected data only, so the system can
 prepare the plants for what is coming (for example a hamsin). Details are in
-[AI Platform](../platform/ai/README.md). Open: Q32 to Q48, Q51.
+[AI Platform](../platform/ai/README.md): a short model (24 h) and a long model (until the next watering,
+up to 7 days); once a day the short model checks the earlier decisions. Open: Q32 to Q48, Q51, Q71 to Q73.

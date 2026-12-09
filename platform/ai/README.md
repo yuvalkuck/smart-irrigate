@@ -19,6 +19,24 @@ hamsin). Exact outputs: Q32. How the C6 applies them: Q33 ([Open Questions](../.
   is pushed down to the ESP32-S3.
 * The module also drives the LCD2004 display.
 
+## Models
+
+The models forecast the evaporation (ET0) that the water amount is built on
+([Irrigation Plan](../../doc/IrrigationPlan.md#water-amount)).
+
+| Model | Forecast | Accuracy |
+|---|---|---|
+| Short | Sum of ET0 for the next 24 hours | Accurate |
+| Long | Sum of ET0 until the next watering of a line, up to 7 days. The horizon is an input, so one model covers every watering interval. | Less accurate |
+
+* The time to the next watering is not fixed: it depends on what each line waters.
+* **Daily check.** Once a day the short model runs on the S3 and checks the earlier decisions. It is a
+  short run and can change them. The evaporation of the days that passed is not forecast: it is
+  calculated from the sensors, and the difference from the forecast corrects the next watering.
+* **Hourly forecast for today:** only when the readings show that something bad is coming soon (Q59, Q60).
+* Longer intervals than 7 days: built on request.
+* Installation outside Israel: the model has to be built for the region it forecasts (Q71).
+
 ## Power
 
 | State | S3 |
@@ -59,7 +77,7 @@ The pins are as wired on the mainboard (`../../hardware/mainboard/README.md`). T
   published in this project. The training scripts ([training](training)) read the CSV files from a path given
   at run time.
 * Climate change must be taken into account (Q37).
-* Model type, features, validation, storage on the S3 and the trainer layout: Q35 to Q42, Q55 to Q58.
+* Features, validation, storage on the S3 and the trainer layout: Q35 to Q42, Q56 to Q58, Q72, Q73.
 
 ## LCD2004
 
