@@ -46,11 +46,18 @@ Three layers:
    estimate how an event will develop. The history is used to find past events and learn how they
    developed.
 
-* Water need comes from two parts:
-  * **Weather:** measured by the station's own sensors. How the readings become water demand: Q54.
-  * **Plant size:** a bigger plant loses more water. The FAO-56 growth stages and crop coefficients (Kc)
-    per crop are used, from the planting date. The tables are a starting point only: they have no area
-    parameters and do not follow climate change. Inputs and correction: Q2.
+* **Water = evaporation × plant coefficient × line coefficient.**
+  * **Evaporation:** calculated from the station's own sensors with FAO-56 Penman-Monteith, taking the AI
+    forecast into account. The system has no evaporation pan.
+  * **Plant coefficient:** per crop and growth stage, from existing tables, relative to the calculated
+    (Penman) evaporation. A bigger plant loses more water. The tables are a starting point only: they have
+    no area parameters and do not follow climate change. Table source and correction: Q2.
+  * **Line coefficient:** fixed per line, from the soil type and the place the plants are planted (in the
+    ground or in a pot). One value or more: Q69.
+* **Setup inputs per line:** plant, plant age, soil type, place (in the ground or in a pot), outdoor or
+  indoor, dripper type (pressure-compensating or not), dripper flow, drippers per plant, and the date the
+  program is set.
+* **Few waterings a day.** Each watering must be long enough for the water to reach the lower soil layers.
 * The climate is getting warmer year by year, and a hotter year makes the events harder. The model has to
   include this trend (Q37, Q63).
 * Watering at noon loses water to evaporation, but extra water during the day is sometimes needed and is
@@ -58,6 +65,17 @@ Three layers:
 * Too much water also harms the plants. Limits: Q62.
 * The system must not depend on the end user to change the program as the plants grow or the weather
   changes. Scaling: Q1. Site values: Q3.
+* **Plan suggestion.** The system suggests a plan from the setup inputs and the plant coefficient tables.
+  Without a central server the suggestion is in the Android app; with a central server it is in the
+  server software.
+* **The user's setting always overrides the system's suggestion.**
+  * The user can change the plant or line coefficient, or cancel it (value 1, no effect). The weather
+    still changes the water amount.
+  * The user can switch off the weather adjustment for any line.
+* **Rain.** Only outdoor lines are affected. Without a rain gauge, rain is found by:
+  * a model on the device, trained on the PC from the IMS history (rain is the label only, never an input),
+  * the area soil moisture sensor (see [Suspend and resume](#suspend-and-resume)),
+  * a user suspend.
 * Plant information per line: Q4. Hydraulic information per line: Q5. Storage: Q6.
 
 ## Water pressure
@@ -94,8 +112,11 @@ before the filter.
 * The user can suspend irrigation (for example a run of rainy days).
 * Irrigation resumes by time, or by a change in temperature if the user forgot. Other conditions: Q17.
   Water balance at suspend and resume: Q18.
-* **Area soil moisture sensor (optional):** one sensor for the whole area, not per plant. It is used to
-  stop irrigation, not to change the water amount. Behaviour: Q19. Type: Q50.
+* **Area soil moisture sensor (optional):** one sensor for the whole area, not per plant. It sits outdoors
+  near the irrigation computer, where no line waters it, so it measures only rain and the natural drying
+  of the soil. It stops or delays irrigation on all outdoor lines after rain. It does not check the
+  watering of any line and does not change the water amount. Rain is taken as even over the whole field;
+  an area with another microclimate gets its own system. Thresholds: Q19. Type: Q50.
 
 ## Clock
 

@@ -27,17 +27,16 @@ Each question carries a proposal. A proposal is not a decision.
 
 | ID | Question | Proposal |
 |---|---|---|
-| Q54 | How do the station's sensor readings become a weather water demand: ET0 (FAO-56 Penman-Monteith) computed from the readings, something the model learns from the data, or something else? | Not decided. Owner's points: a formula alone misses a hamsin that comes within a day; the climate is changing. Q1, Q3, Q8, Q15, Q17, Q32, Q37, Q41 depend on this answer. |
-| Q1 | How is the baseline run time scaled by ET0? | Depends on Q54. `run time = baseline × ET0 now (or forecast) / ET0 reference`, where the ET0 reference is taken when the user sets the program, with a minimum and maximum factor. |
-| Q2 | FAO-56 growth stages and Kc per crop: who enters the crop type and planting date, and how is Kc corrected for the area and for climate change? | Not a decision. The user enters crop type and planting date once per season; the correction comes from the system's own data or the area soil moisture sensor. |
-| Q3 | Which site values does the ET0 formula use, and where are they set? | Depends on Q54. Latitude and elevation, set once per site (see Q22). |
+| Q1 | How is the baseline run time scaled by ET0? | `run time = baseline × ET0 now (or forecast) / ET0 reference`, where the ET0 reference is taken when the user sets the program, with a minimum and maximum factor. |
+| Q2 | Which plant coefficient tables (Ministry of Agriculture / Shaham, FAO-56 where Israel has none), and how is the coefficient corrected for the area and for climate change? | Not a decision. Correction from the system's own data or the area soil moisture sensor. |
+| Q3 | Which site values does the ET0 formula use, and where are they set? | Latitude and elevation, set once per site (see Q22). |
 
 ## Line parameters
 
 | ID | Question | Proposal |
 |---|---|---|
-| Q4 | What does the user give per line about the plants? | One sensitivity category: sensitive (vegetables, lawn), normal, tolerant (trees, succulents). |
-| Q5 | Which hydraulic values are given per line? | Dripper type (pressure-compensating or not) and the minimum pressure for full flow. |
+| Q4 | Besides the setup inputs, is a sensitivity category needed per line? | Not a decision. Derive it from the plant: sensitive (vegetables, lawn), normal, tolerant (trees, succulents). |
+| Q5 | Besides dripper type, flow and drippers per plant, is the minimum pressure for full flow given per line? | Yes, for non-compensating drippers. |
 | Q6 | Where and how are the new per-line fields stored? | In the `config` partition, protocol revision 2. Binary layout decided in `doc/stractures.md` and `configuration.h` together. |
 
 ## Water pressure and line calibration
@@ -45,7 +44,7 @@ Each question carries a proposal. A proposal is not a decision.
 | ID | Question | Proposal |
 |---|---|---|
 | Q7 | How is low (not zero) pressure handled during a run? | Pressure-compensating drippers: count the run time only above the line's minimum pressure, and extend the run until it is reached. Non-compensating drippers: weight the time by √(P / P nominal). Always within the maximum open time. |
-| Q8 | How much is added when a "not done" event finally runs? | Depends on Q54. Extra time in proportion to the ET0 accumulated while it was deferred. |
+| Q8 | How much is added when a "not done" event finally runs? | Extra time in proportion to the ET0 accumulated while it was deferred. |
 | Q9 | How is a line signature measured? | All valves closed, read the static pressure. Open one line alone, wait until stable, read again. The drop is the signature. The signature is the median of many measurements. |
 | Q10 | When does calibration run? | At installation, then on a schedule, at night. Every normal single-line watering also gives a measurement. |
 | Q11 | How are the readings interpreted? | Current but no drop: hydraulic fault. No current: electrical fault. Drop much larger than the signature: leak. One signature changes and stays: line changed or clogged. All signatures smaller together: filter clogging (sensor before the filter). Pressure falls with all valves closed: garden tap or leak. |
@@ -57,16 +56,16 @@ Each question carries a proposal. A proposal is not a decision.
 | ID | Question | Proposal |
 |---|---|---|
 | Q14 | How are manual and automatic emergency events told apart? | A source field (manual, auto) on the emergency event. |
-| Q15 | What starts an automatic emergency event? | Depends on Q54. The ET0 accumulated (forecast) until the next scheduled watering exceeds the ET0 of one baseline cycle by more than a margin set by the line's sensitivity (Q4). |
+| Q15 | What starts an automatic emergency event? | The ET0 accumulated (forecast) until the next scheduled watering exceeds the ET0 of one baseline cycle by more than a margin set by the line's sensitivity (Q4). |
 | Q16 | What limits apply? | Automatic: caps per day and per week per line, cancelled if a manual event ran recently. Manual: no caps, but the pressure checks and the maximum open time apply. Short top-up, early in the morning. |
 
 ## Suspend and resume
 
 | ID | Question | Proposal |
 |---|---|---|
-| Q17 | Which conditions resume automatically, besides time and temperature? | Depends on Q54. Accumulated ET0 since the suspend exceeds one baseline cycle; heat forecast for sensitive lines; area soil moisture reads dry; a maximum number of suspend days. Each one can be switched off. |
+| Q17 | Which conditions resume automatically, besides time and temperature? | Accumulated ET0 since the suspend exceeds one baseline cycle; heat forecast for sensitive lines; area soil moisture reads dry; a maximum number of suspend days. Each one can be switched off. |
 | Q18 | What happens to the water balance at suspend and resume? | Reset at the start of the suspend (the ground is wet). No catch-up after the resume. |
-| Q19 | Does the soil moisture sensor start a suspend by itself? | Yes: wet ground starts a suspend, dry ground ends it, with separate wet and dry thresholds. |
+| Q19 | Area soil moisture sensor: wet and dry thresholds, and how long irrigation is delayed after rain? | Separate wet and dry thresholds; irrigation resumes when the soil reads dry. |
 
 ## Clock
 
@@ -107,31 +106,33 @@ Each question carries a proposal. A proposal is not a decision.
 
 | ID | Question | Proposal |
 |---|---|---|
-| Q32 | What exactly does the model output? | Depends on Q54. ET0 for the next 24, 48 and 72 h, a heat (hamsin) risk, each with a confidence. |
+| Q32 | What exactly does the model output? | ET0 for the next 24, 48 and 72 h, a heat (hamsin) risk, each with a confidence. |
 | Q33 | Does the S3 ever change the irrigation configuration, or only send values to the C6? | Only send values; the C6 decides. |
 | Q35 | Which input features? | Pressure change over 3, 12, 24 h; dew point depression; humidity trend; solar; wind speed; wind direction (sin/cos, hours of east wind); 7-day trends; hour of day; day of year. |
 | Q36 | How is the model validated? | Leave one whole year (or season) out. |
-| Q37 | How is climate change handled? | Depends on Q54. Retrain on a schedule with a rolling window (latest 5 years), weight recent years more, compare the forecast with the actual ET0 every month. |
+| Q37 | How is climate change handled? | Retrain on a schedule with a rolling window (latest 5 years), weight recent years more, compare the forecast with the actual ET0 every month. |
 | Q38 | How is the model stored and updated on the S3? | As data in its own flash partition (version header, CRC), read by a small interpreter, with a default model built into the firmware. |
 | Q39 | C6 ↔ S3 messages? | `frame`, `history`, `infer` (C6 → S3), `forecast` (S3 → C6). |
 | Q40 | How much history does the S3 keep, and how often does it run? | 72 h to 30 days in flash; inference every hour. |
-| Q41 | What does the S3 answer when the history is too short? | Depends on Q54. "Unknown"; the C6 uses today's ET0. |
+| Q41 | What does the S3 answer when the history is too short? | "Unknown"; the C6 uses today's ET0. |
 | Q51 | On the backup battery, who keeps the history the S3 needs? | The C6 keeps a 72 h ring buffer (about 3 KB) and sends it with `history` after it switches the S3 on. |
 | Q42 | Trainer layout and commands? | `components/features` shared with the firmware, `trainer/` host project, `data/` outside git. Commands `features`, `train`, `export`. |
-| Q55 | What does the model predict (the label)? | Not a decision. Forecast today before the first watering and tomorrow when a cycle ends. During the day the device compares its sensor readings with yesterday's forecast, and adds water when they are very different. What value is forecast: Q54. What "very different" means: open. |
+| Q55 | What does the model predict (the label)? | Not a decision. Forecast today before the first watering and tomorrow when a cycle ends. During the day the device compares its sensor readings with yesterday's forecast, and adds water when they are very different. What value is forecast (the evaporation for the coming day?): open. What "very different" means: open. |
 | Q56 | How is soil temperature obtained for training? | Not a decision. IMS Beit Dagan has no soil temperature. Open. |
 | Q57 | How does the S3 run a LightGBM model? LightGBM has no MCU inference. | Not a decision. Convert the trees to C/C++, or write a small tree evaluator over `model.txt`. |
 | Q58 | Do the training scripts stay in Python (a one-time data step) or move to C++? | Not a decision. Open. |
 | Q59 | How is an unusual event defined in the history? | Not a decision. A fixed rule (for example temperature up X °C in Y hours, humidity down, east wind), or any large gap between the actual conditions and the daily prediction. |
 | Q60 | Is predicting the start of an event and predicting how it develops one model or two? Is it the same model as the daily prediction? | Not a decision. Open. |
 | Q61 | When is extra water given during the day? | Not a decision. Predicted event: more water in the morning watering. Caught during the day: in the evening, after the peak. At noon only on a hard trigger (very high temperature with very low humidity, or the line's sensitivity, Q4). |
-| Q62 | What limits the extra water? | Not a decision. A daily cap per line, a minimum gap between waterings, the area soil moisture sensor as a stop. Small portions (tomatoes are hurt by swings in soil moisture). |
+| Q62 | What limits the extra water? | Not a decision. A daily cap per line, a minimum gap between waterings, the area soil moisture sensor as a stop. Few waterings a day, each long enough to reach the lower soil layers. |
 | Q63 | A tree model (LightGBM) cannot predict beyond what it saw in training. How does it handle a year hotter than all 10 years? | Not a decision. Predict the change compared with the background, or add a linear trend part (LightGBM `linear_tree`, or a yearly trend line on top). |
 | Q64 | 10 years may hold only a few dozen real events. Is that enough to learn how events develop? | Not a decision. Open. |
 | Q65 | Rainy and dry winters come in waves. 10 years at one station is too few to predict them. Are they used as context, and where does the device get the rain value (no rain sensor)? | Not a decision. Use "last winter's rain compared with the average" as context, from the IMS file or the user, or leave it out. |
 | Q66 | Does the event logic work in both directions (a sudden cool-down takes water away from the next watering)? | Not a decision. Open. |
 | Q67 | Who acts on an event when the S3 is off (backup battery)? | Not a decision. A rule on the C6 that works without the S3. |
 | Q68 | Is frost in scope? If yes: what action (water the day before, skip the early morning watering, alert only), an output for a fan or relay, and does night data come back into training? | Not a decision. Drip helps only a little against frost. Fans work on calm, clear nights. Frost is a night event, but training now uses only the day. |
+| Q69 | Is the line coefficient one multiplier on the amount, or also a maximum per watering? (Sandy soil and a pot let water pass below the roots, so they may need shorter, more frequent waterings.) | Not a decision. Open. |
+| Q70 | Rain model on the device: what does it output (rain yes/no, rough amount), and when does it hold a watering? | Not a decision. Open. |
 
 ## Data
 
@@ -139,7 +140,7 @@ Each question carries a proposal. A proposal is not a decision.
 |---|---|---|
 | Q44 | Is the station calibrated against the IMS data? | Run side by side for a few weeks; map the solar panel value to W/m². |
 | Q45 | Is telemetry stored on the central server for training? | A subscriber that stores telemetry and events. |
-| Q52 | Without a network, where does the C6 keep telemetry? | An internal flash partition (about 6 KB per day), sent when the network returns. |
+| Q52 | Without a network the data is collected by phone (Android app) near the computer, about every two weeks. Where does the C6 keep it between visits? | An internal flash partition (about 6 KB per day). |
 
 ## Fleet
 
