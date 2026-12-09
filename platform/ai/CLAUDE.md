@@ -11,7 +11,11 @@ Read with it: `README.md` here (Models, Events, Training), `../../doc/Irrigation
 - Claude Code writes the scripts and the docs. It does not run them: no merge, no training, no data
   processing, no LightGBM. The owner runs every command and sends back the output.
 - No web access. Facts not in the repo or the data are asked from the owner.
-- Assume nothing. Anything not decided: ask the owner, and add the question to `doc/OpenQuestions.md`.
+- Design decisions (what the system does): assume nothing, ask the owner, and add the question to
+  `doc/OpenQuestions.md`.
+- Implementation details (conventions, edge cases, rounding, file layout): do not stop to ask. Take the
+  standard choice, mark it in the code with `ASSUMPTION:`, and list all of them in the report to the
+  owner.
 - Every script has `-h` help and takes its paths as arguments. With a new script, add its command to the
   Procedure in `README.md`.
 - Docs in English.
@@ -30,7 +34,8 @@ Rain may be a label only.
 
 ## Evaporation: Penman-Monteith, hourly form
 
-- Average the 10-minute rows per UTC hour. An hour with fewer than 4 valid rows of a needed value is
+- Average the 10-minute rows per UTC hour. An IMS time stamp is the end of its 10-minute interval:
+  the rows HH:10 to (HH+1):00 make hour HH (ASSUMPTION, WMO convention). An hour with fewer than 4 valid rows of a needed value is
   missing.
 - ```
   ET0 = [0.408·Δ·(Rn − G) + γ·(37/(T+273))·u2·(es − ea)] / [Δ + γ·(1 + 0.34·u2)]     (mm/h)
