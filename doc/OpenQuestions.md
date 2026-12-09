@@ -123,8 +123,6 @@ Each question carries a proposal. A proposal is not a decision.
 | Q60 | Is predicting the start of an event and predicting how it develops one model or two? Is it the same model as the daily prediction? | Not a decision. Open. |
 | Q61 | When is extra water given during the day? | Not a decision. Predicted event: more water in the morning watering. Caught during the day: in the evening, after the peak. At noon only on a hard trigger (very high temperature with very low humidity, or the line's sensitivity, Q4). |
 | Q62 | What limits the extra water? | Not a decision. A daily cap per line, a minimum gap between waterings, the area soil moisture sensor as a stop. Few waterings a day, each long enough to reach the lower soil layers. |
-| Q63 | A tree model (LightGBM) cannot predict beyond what it saw in training. How does it handle a year hotter than all 10 years? | Not a decision. Predict the change compared with the background, or add a linear trend part (LightGBM `linear_tree`, or a yearly trend line on top). |
-| Q64 | 10 years may hold only a few dozen real events. Is that enough to learn how events develop? | Not a decision. Open. |
 | Q65 | Rainy and dry winters come in waves. 10 years at one station is too few to predict them. Are they used as context, and where does the device get the rain value (no rain sensor)? | Not a decision. Use "last winter's rain compared with the average" as context, from the IMS file or the user, or leave it out. |
 | Q66 | Does the event logic work in both directions (a sudden cool-down takes water away from the next watering)? | Not a decision. Open. |
 | Q67 | Who acts on an event when the S3 is off (backup battery)? | Not a decision. A rule on the C6 that works without the S3. |

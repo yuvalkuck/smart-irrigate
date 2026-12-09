@@ -30,6 +30,12 @@ The models forecast the evaporation (ET0) that the water amount is built on
 | Long | Sum of ET0 until the next watering of a line, up to 7 days. The horizon is an input, so one model covers every watering interval. | Less accurate |
 
 * The time to the next watering is not fixed: it depends on what each line waters.
+* **The models forecast a change, not a value:** forecast = today's ET0 + change. Today's ET0 is
+  calculated with the Penman-Monteith formula, which has no ceiling. A tree model cannot forecast beyond
+  the values it saw in training, so a day hotter than all the training years is carried by today's value.
+* **Yearly trend line:** the warming from year to year is calculated apart and added on top of the
+  forecast. It is an experiment: today's value may already hold the warming, so it is kept only if it
+  makes the forecast better.
 * **Daily check.** Once a day the short model runs on the S3 and checks the earlier decisions. It is a
   short run and can change them. The evaporation of the days that passed is not forecast: it is
   calculated from the sensors, and the difference from the forecast corrects the next watering.
@@ -53,6 +59,9 @@ The models forecast the evaporation (ET0) that the water amount is built on
   * On the device, every day: the sensor readings are compared with the short model's forecast. A large
     gap means an event is happening now.
 * Order of work: short model, then finding the events in the history, then the event model.
+* **How many years:** start with the 10 years already downloaded. Once the short model works, count the
+  events it finds, and only then decide whether more years are needed. (The WMO uses 30 years for a
+  climate normal, but older years come from a cooler climate.)
 * Longer intervals than 7 days: built on request.
 * Installation outside Israel: the model has to be built for the region it forecasts (Q71).
 

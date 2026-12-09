@@ -59,7 +59,7 @@ Three layers:
   program is set.
 * **Few waterings a day.** Each watering must be long enough for the water to reach the lower soil layers.
 * The climate is getting warmer year by year, and a hotter year makes the events harder. The model has to
-  include this trend (Q37, Q63).
+  include this trend (Q37; method in [AI Platform](../platform/ai/README.md#models)).
 * Watering at noon loses water to evaporation, but extra water during the day is sometimes needed and is
   allowed. When: Q61.
 * Too much water also harms the plants. Limits: Q62.
