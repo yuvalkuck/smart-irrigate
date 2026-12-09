@@ -8,6 +8,7 @@
 
 * [Project Description](#project-description)
   * [System Tiers](#system-tiers)
+  * [Self-update](#self-update)
   * [Setup & Operational Mode](#setup--operational-mode)
 * [High-Level Operational Logic Diagram](#high-level-operational-logic-diagram)
 * [Core Concepts & Operational Logic](#core-concepts--operational-logic)
@@ -75,7 +76,16 @@ graph TD
     MetSvc -- historical weather data --> Server
     Server -- trained model update --> AI
 ```
-   
+
+### Self-update
+Self-update is part of the architecture of the whole project. It does not exist yet. There are two kinds:
+* **Firmware update (OTA):** the C6 and the S3 must be able to update their firmware in the field, without a cable.
+  * **ESP32-C6:** it now runs a debug build, and its 4 MB flash holds one 1600K app slot, so there is no room for a second slot. Flash plan: [Q77](doc/OpenQuestions.md#settings).
+  * **ESP32-S3:** 16 MB flash, so it should be easier.
+  * **Platform Sensors (STM32C011):** not planned for now. The STM32 mainly handles the communication with the hardware parts.
+  * How a firmware image reaches a unit (the system has no external network): [Q76](doc/OpenQuestions.md#settings).
+* **Data update:** an irrigation program, a configuration or an AI model file. All use the same mechanism: the structure supports different data types. An AI model file reaches the C6 like an irrigation program, and the C6 writes it to the S3, so the two do not have to be connected in parallel.
+
 ### Setup & Operational Mode 
 The software architecture leverages ESP-IDF 6.1 optimizations—such as the memory-efficient **Picolibc standard library**—to run proactive edge-logic routines. Smart Irrigate transitions between two software-controlled lifecycles evaluated at boot time:
 * **Setup Mode:** Triggered manually by holding down a physical button interface during boot. The device suspends monitoring and spins up a native local Wi-Fi Access Point (SoftAP) alongside an **HTTP server** (`esp_http_server`). A dedicated Android app connects directly to this host network, exchanging structured string payloads to populate network credentials and MQTT infrastructure layouts. The HTTP server parses these properties, commits them into a dedicated Non-Volatile Storage (NVS) communication partition, and issues a hardware system restart.

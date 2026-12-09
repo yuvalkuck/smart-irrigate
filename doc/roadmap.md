@@ -65,7 +65,8 @@ The tasks are in two tables. **Open tasks** (Plan and Progress) are the future a
 | 21 | Plan | Water amount | Water = evaporation (calculated, FAO-56 Penman-Monteith) × plant coefficient × line coefficient; the user's setting overrides. Low pressure: the run is completed. No pressure: "not done", deferred until there is pressure. No pressure reading: no valve opens. Automatic pre-watering on unexpected heat. Open: Q1 to Q3, Q7, Q8, Q15, Q16, Q60 to Q62, Q65 to Q70, Q74, Q75. |
 | 22 | Plan | Clock | Time from SNTP, or from the phone without Wi-Fi. Optional hourly time save to flash, can be switched off. Open: Q20, Q21. |
 | 24 | Plan | AI training | On Debian, LightGBM run as its C++ CLI from Python scripts (`platform/ai/training`). Short model (24 h) and long model (up to 7 days). Open: Q35 to Q42, Q56 to Q58, Q71, Q72. |
-| 25 | Plan | AI module firmware | UART link to the C6, forecast to the C6. Open: Q32, Q33, Q38 to Q41. |
+| 25 | Plan | AI module firmware | UART link to the C6, forecast to the C6. Small tree evaluator in C++ reads the model file from flash; the C6 writes new model files to the S3. Open: Q32, Q33, Q38 to Q41. |
+| 26 | Plan | Self-update | Firmware update (OTA) for the C6 and the S3; data update (program, configuration, AI model) by one mechanism ([Self-update](../README.md#self-update)). Open: Q76, Q77. |
 
 ## Closed tasks
 
