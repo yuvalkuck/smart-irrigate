@@ -72,12 +72,13 @@ The pins are as wired on the mainboard (`../../hardware/mainboard/README.md`). T
 * IMS 10-minute data, 10 years, station Beit Dagan. IMS gives the weather station and the radiation station ("בית דגן קרינה") in one
   file, one below the other; the scripts join them into one table by UTC time.
 * Time is UTC inside the system. The user sees the local time of the country.
-* A day runs from sunrise to sunset. Night is not used for now.
+* Training uses the full 24 hours, night included: evaporation goes on at night too (for example in the
+  desert). At night the radiation values are set to 0.
 * The historical data is taken from the Israel Meteorological Service (IMS). It is IMS property and is not
   published in this project. The training scripts ([training](training)) read the CSV files from a path given
   at run time.
 * Climate change must be taken into account (Q37).
-* Features, validation, storage on the S3 and the trainer layout: Q35 to Q42, Q56 to Q58, Q72, Q73.
+* Features, validation, storage on the S3 and the trainer layout: Q35 to Q42, Q56 to Q58, Q72.
 
 ## LCD2004
 
