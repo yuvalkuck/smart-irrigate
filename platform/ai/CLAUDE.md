@@ -58,8 +58,9 @@ Rain may be a label only.
     z_elev = (293 − 293·(P/101.3)^(1/5.26)) / 0.0065.
   - Day or night: the sun elevation at the middle of the hour, with `is_night()` from `ims_merge.py`
     (the same test that sets the night radiation to 0).
-  - Rnl from T, ea and Rs/Rso. At night Rs/Rso is taken from the last daytime hour. Hours before the
-    first daytime hour of the data are missing.
+  - Rnl from T, ea and Rs/Rso, with Rs/Rso limited to 0.3–1.0. At night (and in a daytime hour whose
+    Ra is 0) Rs/Rso is the mean of the daytime hours 2 to 3 hours before sunset (FAO-56: near sunset
+    the ratio is not reliable). Hours before the first such value in the data are missing.
   - Rn = Rns − Rnl.
   - G = 0.1·Rn in daytime, 0.5·Rn at night, until the station has its own soil temperature data.
 - Write the formula as functions whose inputs are γ (or P), Lz/Lm and the night Rs/Rso, so the same code
