@@ -2,6 +2,7 @@
 
 ---
 * Project state: ***construction & sandbox***
+> Free for non-commercial use. Commercial use requires a license, see [License](#license).
  
 ## Table of Contents
 
@@ -38,6 +39,7 @@
   * [Hardware Pin Configurations](doc/ProjectConfiguration.md#hardware-pin-configurations)
   * [Network & Protocol Configurations](doc/ProjectConfiguration.md#network--protocol-configurations)
   * [Storage & Partition Layout Architecture](doc/ProjectConfiguration.md#storage--partition-layout-architecture)
+* [License](#license)
 
 ## Project Description
 **Smart Irrigate** is an automated, low-power irrigation controller engineered for the **ESP-IDF 6.1 framework** running on the ESP32-C6 FireBeetle 2 platform. The device acts as an intelligent edge-computing node that monitors microclimate variables, tracks live hydraulic line pressure data, and manages a matrix of physical AC water valves using an external relay array.
@@ -154,3 +156,22 @@ Decided points: [Irrigation Plan](doc/IrrigationPlan.md). Open points: [Open Que
 | Valve current sensor (planned) | Current on the common 24 VAC line, to tell an electrical valve fault from a hydraulic one. |
 | Soil moisture (planned, optional) | One sensor for the whole area. Used to stop irrigation; it does not change the water amount. |
 | Flow meter (planned, optional) | Fault detection only. |
+
+## License
+
+Copyright (c) 2026 Yuval Kuck
+
+- **Software** (source code): [PolyForm Noncommercial 1.0.0](LICENSE)
+- **Hardware** (KiCad schematics, PCB, fabrication files) and **documentation**: [CC BY-NC-SA 4.0](LICENSE-HARDWARE)
+
+Free for personal, educational, research and hobby use. Keep the copyright notice.
+
+### Commercial use
+
+Using this project, or any part of it, in a product or service that makes money needs a commercial license.
+Contact me: **YOUR_EMAIL_HERE**
+
+### Contributing
+
+Ideas, suggestions and bug reports are welcome. Please open an issue.
+I don't accept code contributions (pull requests) at this time.
