@@ -40,11 +40,14 @@ Rain may be a label only.
     `LATITUDE_DEG`, `LONGITUDE_DEG` in `ims_merge.py`. Device: latitude from the installation value.
   - Rso = (0.75 + 2·10⁻⁵·z_elev)·Ra, z_elev from the measured pressure:
     z_elev = (293 − 293·(P/101.3)^(1/5.26)) / 0.0065.
-  - Rnl from T, ea and Rs/Rso. At night Rs/Rso is taken from the last daytime hour.
+  - Day or night: the sun elevation at the middle of the hour, with `is_night()` from `ims_merge.py`
+    (the same test that sets the night radiation to 0).
+  - Rnl from T, ea and Rs/Rso. At night Rs/Rso is taken from the last daytime hour. Hours before the
+    first daytime hour of the data are missing.
   - Rn = Rns − Rnl.
   - G = 0.1·Rn in daytime, 0.5·Rn at night, until the station has its own soil temperature data.
-- Tests: the published hourly Penman-Monteith worked example (about 0.63 mm/h for its daytime hour).
-  Keep inputs and results as a test-vector file in `training/gen`: the C++ code on the device must
+- Tests: the published hourly Penman-Monteith worked example, FAO-56 Example 19 (about 0.63 mm/h for its
+  daytime hour). Keep inputs and results as `training/gen/et0_test_vectors.csv`: the C++ code on the device must
   reproduce it exactly (the inputs must be calculated the same way on the PC and on the S3).
 
 ## Labels: forecast a change, not a value
