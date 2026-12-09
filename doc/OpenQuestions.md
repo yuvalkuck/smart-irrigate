@@ -120,7 +120,6 @@ Each question carries a proposal. A proposal is not a decision.
 | Q56 | How is soil temperature obtained for training? | Not a decision. IMS Beit Dagan has no soil temperature. Open. |
 | Q57 | How does the S3 run a LightGBM model? LightGBM has no MCU inference. | Not a decision. Convert the trees to C/C++, or write a small tree evaluator over `model.txt`. |
 | Q58 | Do the training scripts stay in Python (a one-time data step) or move to C++? | Not a decision. Open. |
-| Q59 | How is an unusual event defined in the history? | Not a decision. A fixed rule (for example temperature up X °C in Y hours, humidity down, east wind), or any large gap between the actual conditions and the daily prediction. |
 | Q60 | Is predicting the start of an event and predicting how it develops one model or two? Is it the same model as the daily prediction? | Not a decision. Open. |
 | Q61 | When is extra water given during the day? | Not a decision. Predicted event: more water in the morning watering. Caught during the day: in the evening, after the peak. At noon only on a hard trigger (very high temperature with very low humidity, or the line's sensitivity, Q4). |
 | Q62 | What limits the extra water? | Not a decision. A daily cap per line, a minimum gap between waterings, the area soil moisture sensor as a stop. Few waterings a day, each long enough to reach the lower soil layers. |
@@ -129,11 +128,13 @@ Each question carries a proposal. A proposal is not a decision.
 | Q65 | Rainy and dry winters come in waves. 10 years at one station is too few to predict them. Are they used as context, and where does the device get the rain value (no rain sensor)? | Not a decision. Use "last winter's rain compared with the average" as context, from the IMS file or the user, or leave it out. |
 | Q66 | Does the event logic work in both directions (a sudden cool-down takes water away from the next watering)? | Not a decision. Open. |
 | Q67 | Who acts on an event when the S3 is off (backup battery)? | Not a decision. A rule on the C6 that works without the S3. |
-| Q68 | Is frost in scope? If yes: what action (water the day before, skip the early morning watering, alert only), an output for a fan or relay, and does night data come back into training? | Not a decision. Drip helps only a little against frost. Fans work on calm, clear nights. |
+| Q68 | Is frost in scope? If yes: what action (water the day before, skip the early morning watering, alert only), an output for a fan or relay? | Not a decision. Drip helps only a little against frost. Fans work on calm, clear nights. |
 | Q69 | Is the line coefficient one multiplier on the amount, or also a maximum per watering? (Sandy soil and a pot let water pass below the roots, so they may need shorter, more frequent waterings.) | Not a decision. Open. |
 | Q70 | Rain model on the device: what does it output (rain yes/no, rough amount), and when does it hold a watering? | Not a decision. Open. |
 | Q71 | Installation outside Israel: where does the training data come from, and is a model built per region? | Not a decision. Open (lower priority). |
 | Q72 | At what time does the daily check run? | Not a decision. Before the first watering of the day. |
+| Q74 | Per line: how much extra evaporation until the next watering is a danger, so that the system acts? | Not a decision. From the plant (Q4), the watering interval, the soil and the pot (Q69): compare the extra evaporation with what the line's soil holds for its plants. |
+| Q75 | Event detection: how large must the evaporation gap be? | Not a decision. Relative to the short model's usual error in the same season (for example only the most extreme 2%), not a fixed value. |
 
 ## Data
 
