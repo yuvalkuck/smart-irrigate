@@ -56,12 +56,24 @@ Three layers:
     ground or in a pot). One value or more: Q69.
 * **Setup inputs per line:** plant, plant age, soil type, place (in the ground or in a pot), outdoor or
   indoor, dripper type (pressure-compensating or not), dripper flow, drippers per plant, and the date the
-  program is set.
+  program is set. For a pot: the pot depth.
+* **Pots.** The pot volume matters; the setup asks for the pot depth. A planter is taken as a long pot with
+  several plants in it.
+  * Many pots on one line: the deepest pot sets the line. The system suggests the dripper that fits each
+    shallower pot, so it gets water in proportion to its depth.
 * **Few waterings a day.** Each watering must be long enough for the water to reach the lower soil layers.
 * The climate is getting warmer year by year, and a hotter year makes the events harder. The model has to
   include this trend (Q37; method in [AI Platform](../platform/ai/README.md#models)).
 * Watering at noon loses water to evaporation, but extra water during the day is sometimes needed and is
   allowed. When: Q61.
+* **Acting on an event, per line.** Each line has a soil water reserve: the water the soil around the
+  roots holds before the plants are stressed. If the extra evaporation until the line's next watering
+  is larger than part of this reserve, the line is watered now; otherwise it waits for its next
+  watering.
+  * The reserve comes from tables, by soil type and root depth (FAO-56 "readily available water", RAW).
+    Root depth comes from tables, by plant and age (the user cannot know it without digging). In a pot,
+    the pot depth.
+  * The user can change the threshold, like any other value.
 * Too much water also harms the plants. Limits: Q62.
 * The system must not depend on the end user to change the program as the plants grow or the weather
   changes. Scaling: Q1. Site values: Q3.

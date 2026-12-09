@@ -39,7 +39,7 @@ The models forecast the evaporation (ET0) that the water amount is built on
 * **Daily check.** Once a day the short model runs on the S3 and checks the earlier decisions. It is a
   short run and can change them. The evaporation of the days that passed is not forecast: it is
   calculated from the sensors, and the difference from the forecast corrects the next watering.
-* **Hourly forecast for today:** only when the readings show that something bad is coming soon (Q60).
+* **Hourly forecast for today:** only when the readings show that something bad is coming soon (see Events).
 
 ### Events
 
@@ -51,14 +51,22 @@ The models forecast the evaporation (ET0) that the water amount is built on
     abnormal is abnormal: Q75.
   * **Decision to act:** per line. It depends on whether the extra evaporation until the line's next
     watering is a danger for its plants (plant, watering interval, soil, pot). A plant watered every few
-    hours reacts to a short event; a tree watered once a week only to a long one. How: Q74.
+    hours reacts to a short event; a tree watered once a week only to a long one. How: [Irrigation Plan](../../doc/IrrigationPlan.md#water-amount).
 * **The same definition is used twice:**
   * On the PC, in training: the short model runs over the history, only on years it was not trained on,
     and every day with a large gap is marked as an event. The events teach the event model how an event
     starts and develops.
   * On the device, every day: the sensor readings are compared with the short model's forecast. A large
     gap means an event is happening now.
-* Order of work: short model, then finding the events in the history, then the event model.
+* **Event models, in stages:**
+  1. No extra model: during an event the short model runs every hour with the latest readings. Tested
+     on the past events first.
+  2. If it under-estimates the events (it is trained on all days, and events are rare), add a
+     development model, trained only on event days: the extra evaporation in the coming hours.
+  3. Last, and only if it proves useful: a model for the start of an event (warning of hours only).
+* Space on the S3 (N16R8: 16 MB flash, 8 MB PSRAM) is not expected to limit the number of models: a tree
+  model is usually tens to hundreds of KB.
+* Order of work: short model, then finding the events in the history, then the event models.
 * **How many years:** start with the 10 years already downloaded. Once the short model works, count the
   events it finds, and only then decide whether more years are needed. (The WMO uses 30 years for a
   climate normal, but older years come from a cooler climate.)

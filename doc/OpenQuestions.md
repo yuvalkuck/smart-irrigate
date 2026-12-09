@@ -121,7 +121,6 @@ Each question carries a proposal. A proposal is not a decision.
 | Q42 | Trainer layout and commands? | `components/features` shared with the firmware, `trainer/` host project, `data/` outside git. Commands `features`, `train`, `export`. |
 | Q56 | How is soil temperature obtained for training? | Not a decision. IMS Beit Dagan has no soil temperature. Open. |
 | Q58 | Do the training scripts stay in Python (a one-time data step) or move to C++? | Not a decision. Open. |
-| Q60 | Is predicting the start of an event and predicting how it develops one model or two? Is it the same model as the daily prediction? | Not a decision. Open. |
 | Q61 | When is extra water given during the day? | Not a decision. Predicted event: more water in the morning watering. Caught during the day: in the evening, after the peak. At noon only on a hard trigger (very high temperature with very low humidity, or the line's sensitivity, Q4). |
 | Q62 | What limits the extra water? | Not a decision. A daily cap per line, a minimum gap between waterings, the area soil moisture sensor as a stop. Few waterings a day, each long enough to reach the lower soil layers. |
 | Q65 | Rainy and dry winters come in waves. 10 years at one station is too few to predict them. Are they used as context, and where does the device get the rain value (no rain sensor)? | Not a decision. Use "last winter's rain compared with the average" as context, from the IMS file or the user, or leave it out. |
@@ -132,7 +131,6 @@ Each question carries a proposal. A proposal is not a decision.
 | Q70 | Rain model on the device: what does it output (rain yes/no, rough amount), and when does it hold a watering? | Not a decision. Open. |
 | Q71 | Installation outside Israel: where does the training data come from, and is a model built per region? | Not a decision. Open (lower priority). |
 | Q72 | At what time does the daily check run? | Not a decision. Before the first watering of the day. |
-| Q74 | Per line: how much extra evaporation until the next watering is a danger, so that the system acts? | Not a decision. From the plant (Q4), the watering interval, the soil and the pot (Q69): compare the extra evaporation with what the line's soil holds for its plants. |
 | Q75 | Event detection: how large must the evaporation gap be? | Not a decision. Relative to the short model's usual error in the same season (for example only the most extreme 2%), not a fixed value. |
 
 ## Data
