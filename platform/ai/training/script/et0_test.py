@@ -111,7 +111,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("vectors", type=Path,
-                        help="test vectors CSV (training/gen/et0_test_vectors.csv)")
+                        help="test vectors, CSV layout with | as separator (training/gen/et0_test_vectors.psv)")
     parser.add_argument("--write", action="store_true",
                         help="write the vectors file instead of comparing with it")
     args = parser.parse_args()
@@ -122,13 +122,13 @@ def main():
     rows = vector_rows()
     if args.write:
         with args.vectors.open("w", newline="", encoding="utf-8") as out:
-            writer = csv.writer(out)
+            writer = csv.writer(out, delimiter="|")
             writer.writerow(VECTOR_COLUMNS)
             writer.writerows(rows)
         print(f"test 2: {len(rows)} rows written to {args.vectors}")
     else:
         with args.vectors.open(newline="", encoding="utf-8") as file:
-            stored = list(csv.reader(file))
+            stored = list(csv.reader(file, delimiter="|"))
         if stored[:1] != [list(VECTOR_COLUMNS)] or stored[1:] != rows:
             print("test 2: FAIL, the vectors file differs from a new run")
             failed += 1

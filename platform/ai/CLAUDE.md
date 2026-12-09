@@ -25,6 +25,8 @@ Read with it: `README.md` here (Models, Events, Training), `../../doc/Irrigation
 - Code comments and help text in English.
 - IMS data and all outputs stay outside the repo (`work_dir`). IMS data must not be published.
 - Training scripts live in `training/script`, generated configs and test vectors in `training/gen`.
+- No `.csv` file is committed under `platform/ai` (`.gitignore` blocks them: IMS data is CSV). Files
+  that are committed, such as test vectors, are `.psv`: the same layout as CSV, with `|` as the separator.
 - Split by time, never randomly.
 
 ## Data
@@ -85,7 +87,7 @@ Rain may be a label only.
   | ET0 mm/h | 0.00 | 0.63 |
 - **Test 2, our method:** a few fixed, made-up hours (not IMS data, which must not be published) run
   through our method (measured P, UTC with Lz = 0, night Rs/Rso from the daytime hours 2 to 3 hours before sunset). Inputs,
-  intermediate values and results go to `training/gen/et0_test_vectors.csv`: the C++ code on the device
+  intermediate values and results go to `training/gen/et0_test_vectors.psv`: the C++ code on the device
   must reproduce them exactly (the inputs must be calculated the same way on the PC and on the S3).
 
 ## Labels: forecast a change, not a value

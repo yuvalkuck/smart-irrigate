@@ -164,7 +164,17 @@ script, you run it, and you add its command here.
    python3 training/script/ims_merge.py <raw_dir> <work_dir>/merged.csv
    ```
    It prints the percentage of bad rows. Keep `<work_dir>` outside the repository too.
-4. **Hourly evaporation (ET0)**, *not yet*.
+4. **Hourly evaporation (ET0):**
+   ```bash
+   python3 training/script/et0_test.py training/gen/et0_test_vectors.psv
+   python3 training/script/et0_hourly.py <work_dir>/merged.csv <work_dir>/et0_hourly.csv --wind-height <z>
+   python3 training/script/et0_check.py <work_dir>/et0_hourly.csv
+   ```
+   * The test checks the formula against FAO-56 Example 19 and the test vectors; stop if it fails.
+     Run it with `--write` only after a deliberate change of the formula, and commit the new vectors.
+   * `<z>`: wind sensor height in m (10 for Beit Dagan until Q86 is answered).
+   * The check prints mean mm/day per month and mm per year. Coastal plain: about 2 mm/day in winter,
+     about 6 in summer, 1400–1550 mm per full year.
 5. **Training rows** (labels and inputs), *not yet*.
 6. **Train and validate** (short model, long model, forward by year), *not yet*. Today
    `training/script/run_all.sh` runs merge, a single time split, train and evaluate for a column that
