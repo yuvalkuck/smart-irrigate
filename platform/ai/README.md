@@ -62,6 +62,13 @@ The models forecast the evaporation (ET0) that the water amount is built on
 * **How many years:** start with the 10 years already downloaded. Once the short model works, count the
   events it finds, and only then decide whether more years are needed. (The WMO uses 30 years for a
   climate normal, but older years come from a cooler climate.)
+* **Running on the S3:** LightGBM itself does not run on the S3. A small tree evaluator in C++ reads the
+  model file from flash and sums the leaves of the trees.
+* **New model:** a new model file, not new firmware. It reaches the C6 by the same mechanism as an
+  irrigation program (the structure supports different data types), and the C6 writes it to the S3, so
+  the S3 needs no connection of its own ([Self-update](../../README.md#self-update)). Storage format on
+  the S3: Q38.
+* The inputs must be calculated exactly the same way on the PC and on the S3 (Q42).
 * Longer intervals than 7 days: built on request.
 * Installation outside Israel: the model has to be built for the region it forecasts (Q71).
 

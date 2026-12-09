@@ -83,6 +83,8 @@ Each question carries a proposal. A proposal is not a decision.
 | Q23 | New `HardwareEnable` bits? | 0x800 `SensorWindDirection`, 0x1000 `SensorSoilMoisture`, 0x2000 `ValveCurrent`, 0x4000 `FlowMeter`, 0x8000 `PressureAfterFilter`. |
 | Q24 | New `SoftwareEnable` bits? | 0x02 `AutoEmergency`, 0x04 `AutoResume`, 0x08 `LineCalibration`, 0x10 `StrictTime` (ON: no schedule without a valid time). Each named so that ON is the safe value, because all bits start ON. |
 | Q25 | New site keys? | `LATITUDE`, `ELEVATION`, `WIND_NORTH_OFFSET`, in a new `site` section of `mod_types.yaml`. |
+| Q76 | How does a firmware image reach each unit (no external network)? | Not a decision. The same paths as an irrigation program (Android app, central server over MQTT); the C6 passes the S3's image on. |
+| Q77 | C6 flash plan for OTA: two app slots in 4 MB? | Not a decision. A release build (size optimised) and two slots (`ota_0`, `ota_1`) plus `otadata`, if the app fits in about 1.8 MB. |
 
 ## Hardware
 
@@ -118,7 +120,6 @@ Each question carries a proposal. A proposal is not a decision.
 | Q51 | On the backup battery, who keeps the history the S3 needs? | The C6 keeps a 72 h ring buffer (about 3 KB) and sends it with `history` after it switches the S3 on. |
 | Q42 | Trainer layout and commands? | `components/features` shared with the firmware, `trainer/` host project, `data/` outside git. Commands `features`, `train`, `export`. |
 | Q56 | How is soil temperature obtained for training? | Not a decision. IMS Beit Dagan has no soil temperature. Open. |
-| Q57 | How does the S3 run a LightGBM model? LightGBM has no MCU inference. | Not a decision. Convert the trees to C/C++, or write a small tree evaluator over `model.txt`. |
 | Q58 | Do the training scripts stay in Python (a one-time data step) or move to C++? | Not a decision. Open. |
 | Q60 | Is predicting the start of an event and predicting how it develops one model or two? Is it the same model as the daily prediction? | Not a decision. Open. |
 | Q61 | When is extra water given during the day? | Not a decision. Predicted event: more water in the morning watering. Caught during the day: in the evening, after the peak. At noon only on a hard trigger (very high temperature with very low humidity, or the line's sensitivity, Q4). |
@@ -147,5 +148,4 @@ Each question carries a proposal. A proposal is not a decision.
 | ID | Question | Proposal |
 |---|---|---|
 | Q46 | Is training done centrally on all sites' data? | Yes, with site features, later a per-site fine tune. |
-| Q47 | Are models pushed from the server? | Over MQTT, C6 passes it to the S3. |
 | Q48 | Do sites warn each other? | A site that sees a hamsin first passes it to the others through the server. |
