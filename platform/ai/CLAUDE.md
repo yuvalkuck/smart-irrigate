@@ -8,17 +8,21 @@ Read with it: `README.md` here (Models, Events, Training), `../../doc/Irrigation
 
 ## Rules
 
-- Claude Code writes the scripts and the docs. It does not run them: no merge, no training, no data
-  processing, no LightGBM. The owner runs every command and sends back the output.
+- Everything goes through the owner. Claude Code does not change the repo itself: it shows the owner the
+  new or changed scripts and tests (for `training/script` and `training/gen`), and the owner reviews and
+  applies them. It does not touch any doc: not `README.md`, not this file, not `doc/`.
+- Claude Code does not run anything: no merge, no training, no data processing, no LightGBM. The owner
+  runs every command.
 - No web access. Facts not in the repo or the data are asked from the owner.
-- Design decisions (what the system does): assume nothing, ask the owner, and add the question to
-  `doc/OpenQuestions.md`.
+- Design decisions (what the system does): assume nothing, ask the owner.
 - Implementation details (conventions, edge cases, rounding, file layout): do not stop to ask. Take the
   standard choice, mark it in the code with `ASSUMPTION:`, and list all of them in the report to the
   owner.
-- Every script has `-h` help and takes its paths as arguments. With a new script, add its command to the
-  Procedure in `README.md`.
-- Docs in English.
+- No path of the owner's machine in the repo (home folders, data folders, tool folders). Paths come
+  from arguments or environment variables; examples use placeholders such as `<work_dir>`.
+- Every script has `-h` help and takes its paths as arguments. With a new script, give the owner its
+  command in the report.
+- Code comments and help text in English.
 - IMS data and all outputs stay outside the repo (`work_dir`). IMS data must not be published.
 - Training scripts live in `training/script`, generated configs and test vectors in `training/gen`.
 - Split by time, never randomly.

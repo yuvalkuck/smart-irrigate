@@ -143,28 +143,27 @@ The pins are as wired on the mainboard (`../../hardware/mainboard/README.md`). T
 ### Procedure
 
 What to do, in order, to build the models. You run every command. A step marked *not yet* has no
-script yet: ask Claude Code to write it (it follows [CLAUDE.md](CLAUDE.md)); it adds the command here,
-and you run it.
+script yet: ask Claude Code to write it (it follows [CLAUDE.md](CLAUDE.md)). You review and apply the
+script, you run it, and you add its command here.
 
 1. **PC setup, once** (Debian):
    ```bash
    sudo apt install build-essential cmake git libomp-dev python3 python3-venv
-   git clone --recursive https://github.com/microsoft/LightGBM ~/ws/ai-eng/LightGBM
-   cd ~/ws/ai-eng/LightGBM && cmake -B build -S . && cmake --build build -j
+   git clone --recursive https://github.com/microsoft/LightGBM <lightgbm_dir>
+   cd <lightgbm_dir> && cmake -B build -S . && cmake --build build -j
    ```
-   The scripts look for the binary at `~/ws/ai-eng/LightGBM/lightgbm`; for another place set
-   `LIGHTGBM=<path>`.
+   Set `LIGHTGBM=<lightgbm_dir>/lightgbm` for the scripts, or put the binary on `PATH`.
 2. **Download the IMS data by hand,** from the IMS site:
    * stations "בית דגן" and "בית דגן קרינה", 10-minute data, 10 years, one file per year is fine;
    * columns: pressure at station height, relative humidity, temperature, wind direction, wind speed,
      wind direction standard deviation, rain, global radiation, direct radiation;
    * save the CSV files, unchanged, in one folder outside the repository (for example
-     `~/irrigate-ai/raw`). Repeated files and overlapping rows are fine.
+     `<raw_dir>`). Repeated files and overlapping rows are fine.
 3. **Merge:**
    ```bash
-   python3 training/script/ims_merge.py ~/irrigate-ai/raw ~/irrigate-ai/work/merged.csv
+   python3 training/script/ims_merge.py <raw_dir> <work_dir>/merged.csv
    ```
-   It prints the percentage of bad rows. Keep `work` outside the repository too.
+   It prints the percentage of bad rows. Keep `<work_dir>` outside the repository too.
 4. **Hourly evaporation (ET0)**, *not yet*.
 5. **Training rows** (labels and inputs), *not yet*.
 6. **Train and validate** (short model, long model, forward by year), *not yet*. Today

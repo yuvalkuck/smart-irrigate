@@ -14,7 +14,7 @@ Run merge, split, train, predict and evaluate on IMS CSV files.
   -h, --help  show this help and exit
 
 environment:
-  LIGHTGBM    LightGBM CLI binary (default ~/ws/ai-eng/LightGBM/lightgbm)
+  LIGHTGBM    LightGBM CLI binary (default: lightgbm on PATH)
   PYTHON      Python interpreter (default python3)
 EOF
 }
@@ -30,14 +30,14 @@ raw_dir=$1
 work_dir=$(realpath -m "$2")
 label=$3
 valid_from=$4
-lightgbm=${LIGHTGBM:-$HOME/ws/ai-eng/LightGBM/lightgbm}
+lightgbm=${LIGHTGBM:-$(command -v lightgbm || true)}
 python=${PYTHON:-python3}
 
 # The IMS data must not be published, so nothing derived from it goes into the repository.
 case "$work_dir/" in
     "$repo"/*) echo "work_dir must be outside the repository: $work_dir" >&2; exit 1 ;;
 esac
-[ -x "$lightgbm" ] || { echo "LightGBM binary not found: $lightgbm" >&2; exit 1; }
+[ -n "$lightgbm" ] && [ -x "$lightgbm" ] || { echo "LightGBM binary not found: set LIGHTGBM" >&2; exit 1; }
 
 data=$work_dir/data
 conf=$work_dir/conf/train.conf
