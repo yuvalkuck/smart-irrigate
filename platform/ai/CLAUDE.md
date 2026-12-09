@@ -38,11 +38,13 @@ Rain may be a label only.
   - T: hourly mean temperature (°C). es from T; ea = es·RH/100.
   - Δ: slope of the vapour pressure curve at T.
   - γ = 0.000665·P, P = the **measured** pressure in kPa (hPa / 10).
-  - u2 = u·4.87 / ln(67.8·z − 5.42), z = wind sensor height. IMS station: from its metadata; if it is
-    not there, ask the owner. Device: the installation value.
+  - u2 = u·4.87 / ln(67.8·z − 5.42), z = wind sensor height in m. A required script argument, no
+    default (Q86). Device: the installation value.
   - Rs = global radiation (W/m²) × 0.0036 → MJ/m² per hour. Rns = 0.77·Rs.
-  - Ra (hourly): from latitude, longitude, day of year and solar time; time is UTC. IMS station:
+  - Ra (hourly): from latitude, longitude, day of year and solar time. IMS station:
     `LATITUDE_DEG`, `LONGITUDE_DEG` in `ims_merge.py`. Device: latitude from the installation value.
+    Longitude convention of the solar time formula: Lz and Lm in degrees **west** of Greenwich. With UTC
+    time: Lz = 0, Lm = 360 − east longitude (Beit Dagan: 360 − 34.81 = 325.19).
   - Rso = (0.75 + 2·10⁻⁵·z_elev)·Ra, z_elev from the measured pressure:
     z_elev = (293 − 293·(P/101.3)^(1/5.26)) / 0.0065.
   - Day or night: the sun elevation at the middle of the hour, with `is_night()` from `ims_merge.py`
@@ -51,9 +53,30 @@ Rain may be a label only.
     first daytime hour of the data are missing.
   - Rn = Rns − Rnl.
   - G = 0.1·Rn in daytime, 0.5·Rn at night, until the station has its own soil temperature data.
-- Tests: the published hourly Penman-Monteith worked example, FAO-56 Example 19 (about 0.63 mm/h for its
-  daytime hour). Keep inputs and results as `training/gen/et0_test_vectors.csv`: the C++ code on the device must
-  reproduce it exactly (the inputs must be calculated the same way on the PC and on the S3).
+- Write the formula as functions whose inputs are γ (or P), Lz/Lm and the night Rs/Rso, so the same code
+  runs the worked example and our method.
+- **Test 1, the formula:** FAO-56 Example 19 with the example's own values (γ given, local time with
+  Lz/Lm, night Rs/Rso = 0.8). Every value below must match within the printed rounding.
+  N'Diaye, Senegal, 16°13'N, 16°15'W, 8 m, 1 October (J = 274).
+
+  | | 02–03 h | 14–15 h |
+  |---|---|---|
+  | Inputs: T °C, RH %, u2 m/s, Rs MJ/m²·h | 28, 90, 1.9, 0 | 38, 52, 3.3, 2.450 |
+  | Δ, γ (kPa/°C) | 0.220, 0.0673 | 0.358, 0.0673 |
+  | e°(T), ea (kPa) | 3.780, 3.402 | 6.625, 3.445 |
+  | φ rad, dr, δ rad | 0.2830, 1.0001, −0.0753 | same |
+  | b, Sc h, Lz, Lm | 3.3315, 0.1889, 15, 16.25 | same |
+  | t (mid-hour), ω rad | 2.5, −2.46 | 14.5, 0.682 (ω1 0.551, ω2 0.813) |
+  | Ra, Rso | 0, 0 | 3.543, 2.658 |
+  | Rns | 0 | 1.887 |
+  | σ·T⁴ term (hourly), 0.34 − 0.14√ea | 1.681, 0.082 | 1.915, 0.080 |
+  | Rs/Rso, 1.35·Rs/Rso − 0.35 | 0.8 (assumed), 0.730 | 0.922, 0.894 |
+  | Rnl, Rn, G | 0.100, −0.100, −0.050 | 0.137, 1.749, 0.175 |
+  | ET0 mm/h | 0.00 | 0.63 |
+- **Test 2, our method:** a few fixed, made-up hours (not IMS data, which must not be published) run
+  through our method (measured P, UTC with Lz = 0, night Rs/Rso from the last daytime hour). Inputs,
+  intermediate values and results go to `training/gen/et0_test_vectors.csv`: the C++ code on the device
+  must reproduce them exactly (the inputs must be calculated the same way on the PC and on the S3).
 
 ## Labels: forecast a change, not a value
 
