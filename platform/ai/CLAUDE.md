@@ -8,9 +8,10 @@ Read with it: `README.md` here (Models, Events, Training), `../../doc/Irrigation
 
 ## Rules
 
-- Everything goes through the owner. Claude Code does not change the repo itself: it shows the owner the
-  new or changed scripts and tests (for `training/script` and `training/gen`), and the owner reviews and
-  applies them. It does not touch any doc: not `README.md`, not this file, not `doc/`.
+- Everything goes through the owner. Claude Code creates only the script and test files of the step the
+  owner asks for, in `training/script` (and `training/gen` when the step says so), or changes them when
+  the owner asks. It changes no other file and touches no doc: not `README.md`, not this file, not
+  `doc/`. The owner reviews and commits.
 - Claude Code does not run anything: no merge, no training, no data processing, no LightGBM. The owner
   runs every command.
 - No web access. Facts not in the repo or the data are asked from the owner.
@@ -28,6 +29,20 @@ Read with it: `README.md` here (Models, Events, Training), `../../doc/Irrigation
 - No `.csv` file is committed under `platform/ai` (`.gitignore` blocks them: IMS data is CSV). Files
   that are committed, such as test vectors, are `.psv`: the same layout as CSV, with `|` as the separator.
 - Split by time, never randomly.
+
+## Scripts: one per step
+
+Each step of the README Procedure is its own script in `training/script`, with its own test script
+(`<name>_test.py`):
+
+| Step | Script | Does | Does not |
+|---|---|---|---|
+| 4 | `et0_hourly.py` | hourly ET0 from `merged.csv` | |
+| 5 | `make_rows.py` | training rows (labels, inputs) from `et0_hourly.csv` and `merged.csv` | train |
+| 6 | `train.py` | folds forward by year, LightGBM, final model | evaluate |
+| 7 | `evaluate.py` | metrics, baseline, extreme 2 %, seasons, trend line, report | train |
+
+`run_all.sh` only calls the scripts in order.
 
 ## Data
 
@@ -93,13 +108,25 @@ Rain may be a label only.
 ## Labels: forecast a change, not a value
 
 Rows are forecast origins t, one per hour; the hour of day is an input, so a model works for a daily
-check at any hour.
+check at any hour. Origin t is the start of hour i: the past 24 h are hours i−24..i−1, the next 24 h
+hours i..i+23; a single "now" value is from hour i−1.
 
 - `et0_past24` = ET0 sum over (t−24 h, t].
 - Short model: label = ET0 sum over (t, t+24 h] − `et0_past24`.
 - Long model: horizon H = 1..7 days as input `horizon_days`; label = ET0 sum over (t, t+24·H h] −
   H·`et0_past24`. Origins every 3 h are enough.
-- Drop a row when more than 10 % of the hours in any of its windows are missing.
+
+### Missing data
+
+- **ET0 fill:** a missing hourly ET0 is filled from the same hour the day before, else the same hour the
+  day after. Only original values fill; a filled value never fills another hour.
+- **ET0 windows** (labels, `et0_past24`, `et0_daily_mean7d`): after the fill no hour may be missing.
+  A label window or `et0_past24` with a missing hour drops the row (counted by reason);
+  `et0_daily_mean7d` becomes nan and the row is kept.
+- **Other input windows:** more than 10 % of the hours missing → the input is nan, the row is kept.
+  Otherwise means come from the valid hours, and sums and counts are scaled by window hours / valid
+  hours. The 3 h wind window is therefore nan if any of its hours is missing.
+- **Single values** (pressure, T or RH of one hour): missing → the input is nan, the row is kept.
 
 ## Inputs
 
@@ -115,10 +142,11 @@ inputs ranked by gain. The first candidate set:
 
 ## Validation: forward by year
 
-- For k = 5..9: train on years 1..k, test on year k+1, with 7 days left out between them.
+- Years are UTC calendar years in the rows. For each of the last 5 years Y of the data (a partial last
+  year counts): train on all rows before Y, with 7 days left out before Y, test on year Y.
 - Early stopping on the last 10 % (by time) of each training set.
 - Final model: all years, rounds = the mean best round of the folds.
-- Keep the test-year forecasts (`oos_*.csv` in `work_dir`): they are the out-of-sample forecasts used to
+- Keep the test-year forecasts (in `work_dir`, never in the repo): they are the out-of-sample forecasts used to
   find the events (an event = a large gap between the calculated ET0 and the short model's forecast).
 
 ## Training
