@@ -80,9 +80,9 @@ def extraterrestrial_radiation(lat_rad, day, t_mid, lz, lm):
 
 def hourly_et0(temp_c, rh_pct, u2, rs, gamma, lat_rad, day, t_mid, lz, lm, z_elev, daytime,
                night_ratio):
-    """ET0 of one hour, mm/h (FAO-56 eq. 53). rs: MJ m-2 h-1. night_ratio: Rs/Rso used when daytime
-    is False (None: not known). Returns a dict of every intermediate value; et0 is None when Rs/Rso
-    is not known."""
+    """ET0 of one hour, mm/h (FAO-56 eq. 53). rs: MJ m-2 h-1. night_ratio: Rs/Rso used at night and
+    in a daytime hour whose Ra is 0 (None: not known). Returns a dict of every intermediate value;
+    et0 is None when Rs/Rso is not known."""
     v = {"u2": u2, "gamma": gamma, "z_elev": z_elev, "rs": rs}
     v["es"] = saturation_vapour_pressure(temp_c)
     v["ea"] = v["es"] * rh_pct / 100
@@ -92,10 +92,8 @@ def hourly_et0(temp_c, rh_pct, u2, rs, gamma, lat_rad, day, t_mid, lz, lm, z_ele
     v["rns"] = 0.77 * rs
     v["sigma_t4"] = SIGMA_HOURLY * (temp_c + 273.16) ** 4
     v["humidity_term"] = 0.34 - 0.14 * math.sqrt(v["ea"])
-    if daytime:
-        # ASSUMPTION: Rs/Rso <= 1.0 (FAO-56 eq. 39). A daytime hour with Rso = 0 (sun up by is_night(),
-        # below the FAO sunset angle) has no ratio: the hour is missing.
-        ratio = min(rs / v["rso"], 1.0) if v["rso"] > 0 else None
+    if daytime and v["ra"] > 0:
+        ratio = min(max(rs / v["rso"], 0.3), 1.0)  # limited to 0.3-1.0 (CLAUDE.md)
     else:
         ratio = night_ratio
     v["rs_rso"] = ratio
@@ -134,22 +132,40 @@ def station_hour(hour_start, means, wind_height_m, night_ratio):
 
 def station_series(hours, wind_height_m):
     """hours: (hour_start, means or None) for consecutive UTC hours, in time order.
-    Yields (hour_start, daytime, values or None, reason or None)."""
-    ratio = None  # Rs/Rso of the last daytime hour; None before the first one or when it was missing
-    for hour_start, means in hours:
-        daytime = is_daytime(hour_start)
+    Yields (hour_start, daytime, values or None, reason or None).
+
+    Night Rs/Rso (CLAUDE.md): the mean of the daytime hours 2 to 3 hours before sunset, used at night
+    and in a daytime hour whose Ra is 0. Hours before the first such value are missing.
+    ASSUMPTION: sunset hour S = the first night hour (is_daytime() False) after a daytime hour; the
+    hours 2 to 3 hours before sunset are the hours that start at S-3 and S-2.
+    ASSUMPTION: the value is used from hour S-1 on (S-3 and S-2 are complete then), until the next
+    sunset gives a new value.
+    ASSUMPTION: an hour of S-3, S-2 that is missing, is night or has Ra = 0 is left out of the mean;
+    when none is left, the previous value stays."""
+    daytime = [is_daytime(hour_start) for hour_start, _ in hours]
+    # First pass: daytime hours with Ra > 0 need no night ratio; the others get et0 None here.
+    first = [None if means is None else station_hour(hour_start, means, wind_height_m, None)
+             for hour_start, means in hours]
+    starts = {}  # hour index -> night Rs/Rso used from that hour on
+    for s in range(1, len(hours)):
+        if daytime[s - 1] and not daytime[s]:
+            picks = [first[j]["rs_rso"] for j in (s - 3, s - 2)
+                     if j >= 0 and daytime[j] and first[j] is not None
+                     and first[j]["rs_rso"] is not None]
+            if picks:
+                starts[s - 1] = sum(picks) / len(picks)
+
+    night_ratio = None
+    for index, (hour_start, means) in enumerate(hours):
+        night_ratio = starts.get(index, night_ratio)
         if means is None:
-            if daytime:
-                ratio = None
-            yield hour_start, daytime, None, "too few rows"
+            yield hour_start, daytime[index], None, "too few rows"
             continue
-        values = station_hour(hour_start, means, wind_height_m, ratio)
-        if daytime:
-            ratio = values["rs_rso"]
-        reason = None
+        values = first[index]
         if values["et0"] is None:
-            reason = "Rso = 0 in daytime" if daytime else "no Rs/Rso of the last daytime hour"
-        yield hour_start, daytime, values, reason
+            values = station_hour(hour_start, means, wind_height_m, night_ratio)
+        reason = None if values["et0"] is not None else "no night Rs/Rso yet"
+        yield hour_start, daytime[index], values, reason
 
 
 def read_hours(path):

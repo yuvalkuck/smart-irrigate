@@ -84,7 +84,7 @@ Rain may be a label only.
   | Rnl, Rn, G | 0.100, −0.100, −0.050 | 0.137, 1.749, 0.175 |
   | ET0 mm/h | 0.00 | 0.63 |
 - **Test 2, our method:** a few fixed, made-up hours (not IMS data, which must not be published) run
-  through our method (measured P, UTC with Lz = 0, night Rs/Rso from the last daytime hour). Inputs,
+  through our method (measured P, UTC with Lz = 0, night Rs/Rso from the daytime hours 2 to 3 hours before sunset). Inputs,
   intermediate values and results go to `training/gen/et0_test_vectors.csv`: the C++ code on the device
   must reproduce them exactly (the inputs must be calculated the same way on the PC and on the S3).
 
