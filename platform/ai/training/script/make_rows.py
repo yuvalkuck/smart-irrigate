@@ -7,9 +7,13 @@ writes two files to out_dir:
              label = ET0 sum over (t, t+24 h] - et0_past24
   long.csv   origins every 3 h, one row per horizon H = 1..7 days (input horizon_days);
              label = ET0 sum over (t, t+24*H h] - H * et0_past24
-A row is dropped when more than 10 % of the hours in any of its windows are missing.
+A missing hourly ET0 is filled from the same hour the day before, else the same hour the day after.
+After the fill an ET0 window must have no missing hour: a label window or the et0_past24 window with
+a missing hour drops the row; et0_daily_mean7d with a missing hour is nan and the row is kept.
+Any other input with more than 10 % of its window missing is nan; the row is kept.
 Columns: time_utc (the origin t, not an input), label, then the inputs. A missing input is "nan".
-Method: platform/ai/CLAUDE.md, sections "Labels" and "Inputs".
+Method: platform/ai/CLAUDE.md, sections "Labels" and "Inputs". The ET0 fill and the drop rule
+above are the owner's rules and override CLAUDE.md where it differs.
 """
 
 import argparse
@@ -17,7 +21,7 @@ import csv
 import math
 import sys
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -61,7 +65,8 @@ LONG_COLUMNS = ("time_utc", "label", "horizon_days", *INPUTS)
 @dataclass
 class Series:
     """Consecutive UTC hours. A value is None when the hour is missing.
-    wind: per hour (sum v*sin(dir), sum v*cos(dir), sum v) of its 10-minute rows, or None."""
+    wind: per hour (sum v*sin(dir), sum v*cos(dir), sum v) of its 10-minute rows, or None.
+    et0_filled: et0 after filled_et0(), set on creation."""
     times: list
     temp: list
     rh: list
@@ -70,34 +75,66 @@ class Series:
     rad: list
     et0: list
     wind: list
+    et0_filled: list = field(init=False)
+
+    def __post_init__(self):
+        self.et0_filled = filled_et0(self.et0)
+
+
+def filled_et0(et0):
+    """A missing hourly ET0 takes the value of the same hour the day before, else of the same hour
+    the day after; if both are missing it stays missing (owner's rule).
+    ASSUMPTION: only original values fill a hour; a filled value never fills another hour."""
+    filled = list(et0)
+    for index, value in enumerate(et0):
+        if value is None:
+            for source in (index - 24, index + 24):
+                if 0 <= source < len(et0) and et0[source] is not None:
+                    filled[index] = et0[source]
+                    break
+    return filled
 
 
 class Missing(Exception):
-    """More than MAX_MISSING of the hours of a window are missing. The message names the window."""
+    """Too many hours of a window are missing. The message names the window."""
 
 
-def window(values, start, stop, name):
-    """The valid values of the hours [start, stop). Raises Missing."""
+def window(values, start, stop, name, max_missing=MAX_MISSING):
+    """The valid values of the hours [start, stop). Raises Missing when more than max_missing
+    (a share of the window hours) are missing."""
     if start < 0 or stop > len(values):
         raise Missing(f"{name} (outside the data)")
     valid = [value for value in values[start:stop] if value is not None]
     hours = stop - start
-    if hours - len(valid) > MAX_MISSING * hours:
+    if hours - len(valid) > max_missing * hours:
         raise Missing(name)
     return valid
 
 
-def window_sum(values, start, stop, name):
-    """Sum over the hours [start, stop).
-    ASSUMPTION: the missing hours (at most 10 %) are filled with the mean of the valid hours of the
-    window, i.e. sum of the valid hours * hours / valid hours. Same rule for the label and the inputs.
+def optional_window(values, start, stop, max_missing=MAX_MISSING):
+    """The valid values of the hours [start, stop), or None when more than max_missing are missing
+    (the input is then nan and the row is kept)."""
+    try:
+        return window(values, start, stop, "", max_missing)
+    except Missing:
+        return None
+
+
+def et0_sum(values, start, stop, name):
+    """ET0 sum over the hours [start, stop) of the filled ET0. Raises Missing when any hour is
+    still missing after the fill (owner's rule).
     ASSUMPTION: plain float64 sum in time order, so the device can repeat it exactly (Q42)."""
-    valid = window(values, start, stop, name)
-    return sum(valid) * (stop - start) / len(valid)
+    return sum(window(values, start, stop, name, max_missing=0))
+
+
+def scaled_sum(valid, hours):
+    """Sum of a non-ET0 input window, scaled by window hours / valid hours; None stays None.
+    ASSUMPTION (owner's answer): at most 10 % missing, the sum is scaled to the full window."""
+    return None if valid is None else sum(valid) * hours / len(valid)
 
 
 def mean(valid):
-    return sum(valid) / len(valid)
+    return None if valid is None else sum(valid) / len(valid)
 
 
 def point(values, index):
@@ -143,28 +180,28 @@ def inputs_at(series, i):
     ASSUMPTION: the origin t is the start of hour i, so the past 24 h, (t-24 h, t], are the hours
     i-24 .. i-1 and the next 24 h, (t, t+24 h], are the hours i .. i+23 (hour HH of et0_hourly.csv
     covers HH:00 to HH+1:00). A point value "now" is the last complete hour, i-1.
-    ASSUMPTION: every window of an input counts for the 10 % rule (CLAUDE.md: "any of its windows").
-    A missing point value (pressure, T, RH of one hour) is the input nan, not a dropped row.
-    Raises Missing."""
+    Only the et0_past24 window drops the row (owner's rule). Any other input window with more than
+    10 % missing gives the input nan. A missing point value (pressure, T, RH of one hour) is nan.
+    Raises Missing (et0_past24 only)."""
     past = (i - PAST_HOURS, i)
     week = (i - WEEK_HOURS, i)
     now = i - 1
-    values = {"et0_past24": window_sum(series.et0, *past, "et0 past 24 h")}
+    values = {"et0_past24": et0_sum(series.et0_filled, *past, "et0 past 24 h")}
 
     # ASSUMPTION: min/max over the hourly means, not over the 10-minute values (the device keeps
-    # the same hourly means).
+    # the same hourly means). Mean, min and max over the valid hours of the window.
     for name, column in (("temp", series.temp), ("rh", series.rh)):
-        valid = window(column, *past, f"{name} past 24 h")
+        valid = optional_window(column, *past)
         values[f"{name}_mean24"] = mean(valid)
-        values[f"{name}_min24"] = min(valid)
-        values[f"{name}_max24"] = max(valid)
+        values[f"{name}_min24"] = None if valid is None else min(valid)
+        values[f"{name}_max24"] = None if valid is None else max(valid)
 
     # ASSUMPTION: wind speed as u2 (2 m height, from et0_hourly.csv), not the speed at the sensor
     # height, so the input does not depend on the installation height.
-    values["u2_mean24"] = mean(window(series.u2, *past, "u2 past 24 h"))
+    values["u2_mean24"] = mean(optional_window(series.u2, *past))
     # ASSUMPTION: radiation sum in MJ/m2 (FAO-56 unit), hourly mean W/m2 * 0.0036.
-    values["rad_sum24_mj"] = (window_sum(series.rad, *past, "radiation past 24 h")
-                              * W_TO_MJ_PER_HOUR)
+    rad = scaled_sum(optional_window(series.rad, *past), PAST_HOURS)
+    values["rad_sum24_mj"] = None if rad is None else rad * W_TO_MJ_PER_HOUR
 
     # ASSUMPTION: pressure change over k hours = P(hour i-1) - P(hour i-1-k), hourly means, hPa.
     for lag in PRESSURE_LAGS:
@@ -180,19 +217,26 @@ def inputs_at(series, i):
 
     # ASSUMPTION: speed-weighted mean of the unit direction vectors of the 10-minute rows of the
     # last 3 hours: sum(v*sin) / sum(v), sum(v*cos) / sum(v). Not normalised to length 1, so a
-    # variable wind gives a short vector. All calm: 0, 0.
-    wind = window(series.wind, i - WIND_HOURS, i, "wind direction past 3 h")
-    speed = sum(sums[2] for sums in wind)
-    values["wind_sin3"] = sum(sums[0] for sums in wind) / speed if speed > 0 else 0.0
-    values["wind_cos3"] = sum(sums[1] for sums in wind) / speed if speed > 0 else 0.0
+    # variable wind gives a short vector. All calm: 0, 0. With 3 hours, one missing hour is more
+    # than 10 %, so the inputs are nan.
+    wind = optional_window(series.wind, i - WIND_HOURS, i)
+    if wind is None:
+        values["wind_sin3"] = values["wind_cos3"] = None
+    else:
+        speed = sum(sums[2] for sums in wind)
+        values["wind_sin3"] = sum(sums[0] for sums in wind) / speed if speed > 0 else 0.0
+        values["wind_cos3"] = sum(sums[1] for sums in wind) / speed if speed > 0 else 0.0
 
-    # ASSUMPTION: missing hours scaled like window_sum: east hours * 24 / valid hours.
-    wind24 = window(series.wind, *past, "wind direction past 24 h")
-    values["east_wind_hours24"] = sum(is_east(sums) for sums in wind24) * PAST_HOURS / len(wind24)
+    # ASSUMPTION (owner's answer): missing hours scaled: east hours * 24 / valid hours.
+    wind24 = optional_window(series.wind, *past)
+    values["east_wind_hours24"] = scaled_sum(
+        None if wind24 is None else [float(is_east(sums)) for sums in wind24], PAST_HOURS)
 
-    values["temp_mean7d"] = mean(window(series.temp, *week, "temp past 7 days"))
-    # ASSUMPTION: 7-day mean of daily ET0 = ET0 sum over the past 168 hours / 7 (mm/day).
-    values["et0_daily_mean7d"] = window_sum(series.et0, *week, "et0 past 7 days") / 7
+    values["temp_mean7d"] = mean(optional_window(series.temp, *week))
+    # ASSUMPTION: 7-day mean of daily ET0 = filled ET0 sum over the past 168 hours / 7 (mm/day).
+    # Any hour still missing after the fill: nan (owner's rule).
+    week_et0 = optional_window(series.et0_filled, *week, max_missing=0)
+    values["et0_daily_mean7d"] = None if week_et0 is None else sum(week_et0) / 7
 
     # ASSUMPTION: hour of day of the origin t (UTC) over 24; day of year as (day - 1) over the
     # number of days of that year (365 or 366).
@@ -204,7 +248,7 @@ def inputs_at(series, i):
 
 
 def future_sum(series, i, hours):
-    return window_sum(series.et0, i, i + hours, f"et0 next {hours} h")
+    return et0_sum(series.et0_filled, i, i + hours, f"et0 next {hours} h")
 
 
 def make_rows(series):

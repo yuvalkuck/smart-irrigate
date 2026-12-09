@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from make_rows import (INPUTS, LONG_HORIZONS, PAST_HOURS, WEEK_HOURS, Missing, Series, dew_point,
-                       inputs_at, make_rows, read_hourly, read_wind)
+                       filled_et0, inputs_at, make_rows, read_hourly, read_wind)
 
 START = datetime(2021, 1, 1)
 HOURS = 400           # enough for the 7-day past and the 7-day long horizon at origin WEEK_HOURS
@@ -118,28 +118,93 @@ def test_change_label():
     check("change: long H=3 label = 7.2 + 12 + 2.4 - 3*2.4", by_days[3], 14.4)
 
 
+def test_et0_fill():
+    et0 = [float(k) for k in range(72)]
+    et0[30] = None                 # day before (6) present
+    et0[10] = None                 # no day before; day after (34) present
+    et0[50] = et0[26] = None       # 50: day before (26) missing, no day after: stays missing
+    filled = filled_et0(et0)
+    check("fill: from the day before", filled[30], 6.0)
+    check("fill: from the day after", filled[10], 34.0)
+    check("fill: 26 from the day before", filled[26], 2.0)
+    check("fill: filled value not used to fill (50 stays missing)", filled[50], None)
+    check("fill: original list unchanged", et0[30], None)
+
+    # Past window: hour i-1 missing, filled from i-25 (0.5).
+    before = replaced(0.2, HOURS, {ORIGIN - 1: None, ORIGIN - 25: 0.5})
+    check("fill: et0_past24 from the day before",
+          inputs_at(series_of(et0=before), ORIGIN)["et0_past24"], 23 * 0.2 + 0.5)
+    after = replaced(0.2, HOURS, {ORIGIN - 1: None, ORIGIN - 25: None, ORIGIN + 23: 0.7})
+    check("fill: et0_past24 from the day after",
+          inputs_at(series_of(et0=after), ORIGIN)["et0_past24"], 23 * 0.2 + 0.7)
+
+
+def unfillable(hours, value, indexes):
+    """[value] * hours with each index and its day before and day after missing."""
+    return replaced(value, hours, {k + shift: None for k in indexes for shift in (-24, 0, 24)})
+
+
 def test_missing():
-    two = replaced(0.2, HOURS, {ORIGIN - 1: None, ORIGIN - 2: None})
-    check("missing 2 of 24: kept, sum scaled",
-          inputs_at(series_of(et0=two), ORIGIN)["et0_past24"], 4.8)
-    three = replaced(0.2, HOURS, {ORIGIN - 1: None, ORIGIN - 2: None, ORIGIN - 3: None})
-    check("missing 3 of 24: dropped", missing_of(series_of(et0=three), ORIGIN), "et0 past 24 h")
+    # After the fill an ET0 window must have no missing hour.
+    one = unfillable(HOURS, 0.2, (ORIGIN - 1,))
+    check("et0 past: 1 of 24 unfillable: dropped", missing_of(series_of(et0=one), ORIGIN),
+          "et0 past 24 h")
+    short, long_rows, dropped_short, dropped_long = make_rows(series_of(et0=one))
+    check("et0 past: 1 unfillable: no short row", len(rows_at(short, TIME)), 0)
+    check("et0 past: 1 unfillable: no long rows", len(rows_at(long_rows, TIME)), 0)
+    check("et0 past: 1 unfillable: short counted", dropped_short["et0 past 24 h"] >= 1, True)
+    check("et0 past: 1 unfillable: long H=7 counted", dropped_long[(7, "et0 past 24 h")] >= 1, True)
 
-    future = replaced(0.2, HOURS, {ORIGIN: None, ORIGIN + 1: None, ORIGIN + 2: None})
+    # Hour i+30 unfillable: its day before (i+6) is filled from i-18, its day after (i+54) from
+    # i+78. It is in every long window but not in the short one.
+    future = unfillable(HOURS, 0.2, (ORIGIN + 30,))
     short, long_rows, dropped_short, dropped_long = make_rows(series_of(et0=future))
-    check("missing 3 of next 24: no short row", len(rows_at(short, TIME)), 0)
-    check("missing 3 of next 24: counted", dropped_short["et0 next 24 h"] >= 1, True)
-    # 3 of 48 hours missing is 6 %: the long H=2 row stays.
-    check("missing 3 of next 48: long H=2 kept",
-          [row["horizon_days"] for row in rows_at(long_rows, TIME)] == list(range(2, 8)), True)
-    check("missing 3 of next 24: long H=1 counted", dropped_long[(1, "et0 next 24 h")] >= 1, True)
+    check("et0 next: hour 30 unfillable: short row kept", len(rows_at(short, TIME)), 1)
+    check("et0 next: hour 30 unfillable: long H=1 kept",
+          [row["horizon_days"] for row in rows_at(long_rows, TIME)] == [1], True)
+    for days in range(2, 8):
+        check(f"et0 next: hour 30 unfillable: long H={days} counted",
+              dropped_long[(days, f"et0 next {24 * days} h")] >= 1, True)
+    future = unfillable(HOURS, 0.2, (ORIGIN + 5,))
+    short, _, dropped_short, _ = make_rows(series_of(et0=future))
+    check("et0 next: 1 of 24 unfillable: no short row", len(rows_at(short, TIME)), 0)
+    check("et0 next: 1 of 24 unfillable: counted", dropped_short["et0 next 24 h"] >= 1, True)
 
-    week = replaced(20.0, HOURS, {k: None for k in range(17)})
-    check("missing 17 of 168 temp: dropped", missing_of(series_of(temp=week), ORIGIN),
-          "temp past 7 days")
-    wind = replaced(wind_sums(90), HOURS, {ORIGIN - 1: None})
-    check("missing 1 of 3 wind hours: dropped", missing_of(series_of(wind=wind), ORIGIN),
-          "wind direction past 3 h")
+    # Other inputs: more than 10 % missing gives nan and the row is kept.
+    week = series_of(temp=replaced(20.0, HOURS, {k: None for k in range(17)}))
+    check("temp 17 of 168 missing: row kept", missing_of(week, ORIGIN), None)
+    check("temp 17 of 168 missing: temp_mean7d nan", inputs_at(week, ORIGIN)["temp_mean7d"], None)
+    week = series_of(temp=replaced(20.0, HOURS, {k: None for k in range(16)}))
+    check("temp 16 of 168 missing: temp_mean7d", inputs_at(week, ORIGIN)["temp_mean7d"], 20.0)
+
+    day = series_of(temp=replaced(20.0, HOURS, {ORIGIN - k: None for k in (2, 3, 4)}))
+    inputs = inputs_at(day, ORIGIN)
+    for name in ("temp_mean24", "temp_min24", "temp_max24"):
+        check(f"temp 3 of 24 missing: {name} nan", inputs[name], None)
+    check("temp 3 of 24 missing: dpd_now kept", inputs["dpd_now"] is not None, True)
+
+    rad = series_of(rad=replaced(100.0, HOURS, {ORIGIN - 1: None, ORIGIN - 2: None}))
+    check("radiation 2 of 24 missing: sum scaled",
+          inputs_at(rad, ORIGIN)["rad_sum24_mj"], 24 * 100 * 0.0036)
+    rad = series_of(rad=replaced(100.0, HOURS, {ORIGIN - k: None for k in (1, 2, 3)}))
+    check("radiation 3 of 24 missing: nan", inputs_at(rad, ORIGIN)["rad_sum24_mj"], None)
+
+    # Hour 48 unfillable (its day before 24 is filled from 0, its day after 72 from 96):
+    # exactly 1 of 168 missing, outside the past 24 h.
+    week_et0 = series_of(et0=unfillable(HOURS, 0.2, (48,)))
+    check("et0 1 of 168 unfillable: row kept", missing_of(week_et0, ORIGIN), None)
+    check("et0 1 of 168 unfillable: et0_daily_mean7d nan",
+          inputs_at(week_et0, ORIGIN)["et0_daily_mean7d"], None)
+    week_et0 = series_of(et0=replaced(0.2, HOURS, {48: None}))
+    check("et0 1 of 168 filled: et0_daily_mean7d",
+          inputs_at(week_et0, ORIGIN)["et0_daily_mean7d"], 4.8)
+
+    wind = series_of(wind=replaced(wind_sums(90), HOURS, {ORIGIN - 1: None}))
+    inputs = inputs_at(wind, ORIGIN)
+    check("wind 1 of 3 missing: row kept", missing_of(wind, ORIGIN), None)
+    check("wind 1 of 3 missing: wind_sin3 nan", inputs["wind_sin3"], None)
+    check("wind 1 of 3 missing: wind_cos3 nan", inputs["wind_cos3"], None)
+    check("wind 1 of 24 missing: east hours scaled", inputs["east_wind_hours24"], 24.0)
 
     point = series_of(temp=replaced(20.0, HOURS, {ORIGIN - 1: None}),
                       pressure=replaced(1010.0, HOURS, {ORIGIN - 4: None}))
@@ -237,7 +302,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.parse_args()
-    for test in (test_dew_point, test_constant, test_change_label, test_missing,
+    for test in (test_dew_point, test_constant, test_change_label, test_et0_fill, test_missing,
                  test_pressure_and_dew_point_change, test_wind, test_time_inputs, test_read_files):
         test()
     print(f"make_rows tests: {'FAIL, ' + ', '.join(FAILED) if FAILED else 'ok'}")
