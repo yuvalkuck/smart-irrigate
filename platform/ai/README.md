@@ -142,9 +142,9 @@ The pins are as wired on the mainboard (`../../hardware/mainboard/README.md`). T
 
 ### Procedure
 
-What to do, in order, to build the models. A step marked *not yet* has no script yet; until it has
-one, ask Claude Code in this directory to do it (it follows [CLAUDE.md](CLAUDE.md)), and add the
-command here when the script exists.
+What to do, in order, to build the models. You run every command. A step marked *not yet* has no
+script yet: ask Claude Code to write it (it follows [CLAUDE.md](CLAUDE.md)); it adds the command here,
+and you run it.
 
 1. **PC setup, once** (Debian):
    ```bash

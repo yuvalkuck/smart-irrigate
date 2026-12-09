@@ -8,7 +8,12 @@ Read with it: `README.md` here (Models, Events, Training), `../../doc/Irrigation
 
 ## Rules
 
+- Claude Code writes the scripts and the docs. It does not run them: no merge, no training, no data
+  processing, no LightGBM. The owner runs every command and sends back the output.
+- No web access. Facts not in the repo or the data are asked from the owner.
 - Assume nothing. Anything not decided: ask the owner, and add the question to `doc/OpenQuestions.md`.
+- Every script has `-h` help and takes its paths as arguments. With a new script, add its command to the
+  Procedure in `README.md`.
 - Docs in English.
 - IMS data and all outputs stay outside the repo (`work_dir`). IMS data must not be published.
 - Training scripts live in `training/script`, generated configs and test vectors in `training/gen`.
