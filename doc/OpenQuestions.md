@@ -22,6 +22,7 @@ Each question carries a proposal. A proposal is not a decision.
 * [AI module](#ai-module)
 * [Data](#data)
 * [Fleet](#fleet)
+* [Stage two](#stage-two)
 
 ## Water amount
 
@@ -29,7 +30,6 @@ Each question carries a proposal. A proposal is not a decision.
 |---|---|---|
 | Q1 | How is the baseline run time scaled by ET0? | `run time = baseline × ET0 now (or forecast) / ET0 reference`, where the ET0 reference is taken when the user sets the program, with a minimum and maximum factor. |
 | Q2 | Which plant coefficient tables (Ministry of Agriculture / Shaham, FAO-56 where Israel has none), and how is the coefficient corrected for the area and for climate change? | Not a decision. Correction from the system's own data or the area soil moisture sensor. |
-| Q3 | Which site values does the ET0 formula use, and where are they set? | Latitude and elevation, set once per site (see Q22). |
 
 ## Line parameters
 
@@ -110,8 +110,7 @@ Each question carries a proposal. A proposal is not a decision.
 |---|---|---|
 | Q32 | Besides the ET0 forecasts (short and long models), what else does the S3 output? | A heat (hamsin) risk, each value with a confidence. |
 | Q33 | Does the S3 ever change the irrigation configuration, or only send values to the C6? | Only send values; the C6 decides. |
-| Q35 | Which input features? | Pressure change over 3, 12, 24 h; dew point depression; humidity trend; solar; wind speed; wind direction (sin/cos, hours of east wind); 7-day trends; hour of day; day of year. |
-| Q36 | How is the model validated? | Leave one whole year (or season) out. |
+| Q35 | Which input features? | Not a decision. The first build tests a candidate set (pressure change over 3, 12, 24 h; dew point depression; humidity trend; radiation; wind speed; wind direction as sin/cos and hours of east wind; 7-day trends; hour of day; day of year; past-24 h ET0) and reports which matter. |
 | Q37 | How is climate change handled? | Retrain on a schedule with a rolling window (latest 5 years), weight recent years more, compare the forecast with the actual ET0 every month. |
 | Q38 | How is the model stored and updated on the S3? | As data in its own flash partition (version header, CRC), read by a small interpreter, with a default model built into the firmware. |
 | Q39 | C6 ↔ S3 messages? | `frame`, `history`, `infer` (C6 → S3), `forecast` (S3 → C6). |
@@ -119,7 +118,7 @@ Each question carries a proposal. A proposal is not a decision.
 | Q41 | What does the S3 answer when the history is too short? | "Unknown"; the C6 uses today's ET0. |
 | Q51 | On the backup battery, who keeps the history the S3 needs? | The C6 keeps a 72 h ring buffer (about 3 KB) and sends it with `history` after it switches the S3 on. |
 | Q42 | Trainer layout and commands? | `components/features` shared with the firmware, `trainer/` host project, `data/` outside git. Commands `features`, `train`, `export`. |
-| Q56 | How is soil temperature obtained for training? | Not a decision. IMS Beit Dagan has no soil temperature. Open. |
+| Q56 | How is soil temperature obtained for training? | Not a decision. The IMS temperature fields are temperature, maximum, minimum, grass temperature and wet (wet-bulb) temperature; there is no soil temperature. Open. |
 | Q58 | Do the training scripts stay in Python (a one-time data step) or move to C++? | Not a decision. Open. |
 | Q61 | When is extra water given during the day? | Not a decision. Predicted event: more water in the morning watering. Caught during the day: in the evening, after the peak. At noon only on a hard trigger (very high temperature with very low humidity, or the line's sensitivity, Q4). |
 | Q62 | What limits the extra water? | Not a decision. A daily cap per line, a minimum gap between waterings, the area soil moisture sensor as a stop. Few waterings a day, each long enough to reach the lower soil layers. |
@@ -130,7 +129,7 @@ Each question carries a proposal. A proposal is not a decision.
 | Q69 | Is the line coefficient one multiplier on the amount, or also a maximum per watering? (Sandy soil and a pot let water pass below the roots, so they may need shorter, more frequent waterings.) | Not a decision. Open. |
 | Q70 | Rain model on the device: what does it output (rain yes/no, rough amount), and when does it hold a watering? | Not a decision. Open. |
 | Q71 | Installation outside Israel: where does the training data come from, and is a model built per region? | Not a decision. Open (lower priority). |
-| Q72 | At what time does the daily check run? | Not a decision. Before the first watering of the day. |
+| Q72 | At what time does the daily check run? | Not a decision. Before the first watering of the day. (The model is trained for any hour.) |
 | Q75 | Event detection: how large must the evaporation gap be? | Not a decision. Relative to the short model's usual error in the same season (for example only the most extreme 2%), not a fixed value. |
 
 ## Data
@@ -147,3 +146,16 @@ Each question carries a proposal. A proposal is not a decision.
 |---|---|---|
 | Q46 | Is training done centrally on all sites' data? | Yes, with site features, later a per-site fine tune. |
 | Q48 | Do sites warn each other? | A site that sees a hamsin first passes it to the others through the server. |
+
+## Stage two
+
+Questions kept for the second stage. They are not dealt with now.
+
+| # | Question | Proposal |
+|---|---|---|
+| Q80 | Shade: add sun exposure (full sun, half shade, full shade) to the line setup, as part of the line coefficient? | Not a decision. Shade lowers the radiation, the wind and the dryness the plant gets, so it needs less water than the same plant in sun. WUCOLS has a microclimate factor (below 1 in shade, above 1 next to a hot south wall or asphalt). |
+| Q81 | A deciduous tree shades only in summer. Is that taken into account? | Not a decision. Open. |
+| Q82 | Soil heat flux (G) from the station's soil temperature (decided: used once the station has its own data): how, with one sensor at one depth? | Not a decision. One depth gives a rough value; a good one needs two depths or a known soil heat capacity. |
+| Q83 | Correct the plant coefficient by soil temperature (roots take less water in cold soil, below about 10 °C, and are stressed in very hot soil)? | Not a decision. Open. |
+| Q84 | Set the growth stages by accumulated heat (degree-days) instead of fixed dates? | Not a decision. A hot year moves the stages earlier. |
+| Q85 | IMS grass temperature (near the ground): use it, for example as a label for a frost model? It cannot be a model input unless the device measures the same. | Not a decision. Open (with Q68). |

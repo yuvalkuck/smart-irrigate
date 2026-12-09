@@ -78,6 +78,22 @@ The models forecast the evaporation (ET0) that the water amount is built on
   the S3: Q38.
 * The inputs must be calculated exactly the same way on the PC and on the S3 (Q42).
 * Longer intervals than 7 days: built on request.
+
+### Training method
+
+* **Evaporation (label and today's value):** Penman-Monteith, hourly form, from the 10-minute data
+  averaged per hour. G is estimated from the radiation (no soil temperature in the IMS data). The
+  training uses the latitude and wind sensor height of the IMS station.
+* **Rows:** one row per hour (forecast origin), with the hour of day as an input, so the model works for
+  a daily check at any hour.
+  * Short model: label = ET0 sum of the next 24 h minus the ET0 sum of the past 24 h.
+  * Long model: horizon 1 to 7 days as an input; label = ET0 sum over the horizon minus the past-24 h sum
+    times the days.
+* **Inputs:** the first build tests a set of candidate inputs and reports which matter (Q35).
+* **Validation:** forward by year. Train on years 1 to k, test on year k+1, for k = 5 to 9. The final
+  model is trained on all years. The test-year forecasts are kept: they are the out-of-sample forecasts
+  used to find the events.
+* **Baseline:** "the next 24 h = the past 24 h" (change 0). A model is kept only if it beats it.
 * Installation outside Israel: the model has to be built for the region it forecasts (Q71).
 
 ## Power
@@ -121,7 +137,41 @@ The pins are as wired on the mainboard (`../../hardware/mainboard/README.md`). T
   published in this project. The training scripts ([training](training)) read the CSV files from a path given
   at run time.
 * Climate change must be taken into account (Q37).
-* Features, validation, storage on the S3 and the trainer layout: Q35 to Q42, Q56 to Q58, Q72.
+* Features, storage on the S3 and the trainer layout: Q35, Q37 to Q42, Q56, Q58, Q72.
+* How Claude Code works here (methods, formulas, validation): [CLAUDE.md](CLAUDE.md).
+
+### Procedure
+
+What to do, in order, to build the models. A step marked *not yet* has no script yet; until it has
+one, ask Claude Code in this directory to do it (it follows [CLAUDE.md](CLAUDE.md)), and add the
+command here when the script exists.
+
+1. **PC setup, once** (Debian):
+   ```bash
+   sudo apt install build-essential cmake git libomp-dev python3 python3-venv
+   git clone --recursive https://github.com/microsoft/LightGBM ~/ws/ai-eng/LightGBM
+   cd ~/ws/ai-eng/LightGBM && cmake -B build -S . && cmake --build build -j
+   ```
+   The scripts look for the binary at `~/ws/ai-eng/LightGBM/lightgbm`; for another place set
+   `LIGHTGBM=<path>`.
+2. **Download the IMS data by hand,** from the IMS site:
+   * stations "בית דגן" and "בית דגן קרינה", 10-minute data, 10 years, one file per year is fine;
+   * columns: pressure at station height, relative humidity, temperature, wind direction, wind speed,
+     wind direction standard deviation, rain, global radiation, direct radiation;
+   * save the CSV files, unchanged, in one folder outside the repository (for example
+     `~/irrigate-ai/raw`). Repeated files and overlapping rows are fine.
+3. **Merge:**
+   ```bash
+   python3 training/script/ims_merge.py ~/irrigate-ai/raw ~/irrigate-ai/work/merged.csv
+   ```
+   It prints the percentage of bad rows. Keep `work` outside the repository too.
+4. **Hourly evaporation (ET0)**, *not yet*.
+5. **Training rows** (labels and inputs), *not yet*.
+6. **Train and validate** (short model, long model, forward by year), *not yet*. Today
+   `training/script/run_all.sh` runs merge, a single time split, train and evaluate for a column that
+   already exists in the merged file.
+7. **Evaluate and report**, *not yet*.
+8. **Result:** the model files in `work_dir/models`. Moving a model to the S3: not yet (Q38).
 
 ## LCD2004
 

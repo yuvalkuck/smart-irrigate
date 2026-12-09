@@ -47,8 +47,10 @@ Three layers:
    developed.
 
 * **Water = evaporation × plant coefficient × line coefficient.**
-  * **Evaporation:** calculated from the station's own sensors with FAO-56 Penman-Monteith, taking the AI
-    forecast into account. The system has no evaporation pan.
+  * **Evaporation:** calculated from the station's own sensors with the Penman-Monteith formula (hourly
+    form), taking the AI forecast into account. It uses temperature, humidity, wind speed, radiation and
+    pressure. The soil heat flux (G) is estimated from the radiation until the station has its own soil
+    temperature data; then the soil temperature is used. The system has no evaporation pan.
   * **Plant coefficient:** per crop and growth stage, from existing tables, relative to the calculated
     (Penman) evaporation. A bigger plant loses more water. The tables are a starting point only: they have
     no area parameters and do not follow climate change. Table source and correction: Q2.
@@ -61,6 +63,11 @@ Three layers:
   several plants in it.
   * Many pots on one line: the deepest pot sets the line. The system suggests the dripper that fits each
     shallower pot, so it gets water in proportion to its depth.
+* **Installation values,** written once into the station at installation, from the phone (a phone is
+  needed in any case: to set up Wi-Fi, or to set up the station when there is no network):
+  * latitude, from the phone's GPS;
+  * wind sensor height, set by the installation instructions;
+  * elevation is not entered: it is derived from the measured air pressure.
 * **Few waterings a day.** Each watering must be long enough for the water to reach the lower soil layers.
 * The climate is getting warmer year by year, and a hotter year makes the events harder. The model has to
   include this trend (Q37; method in [AI Platform](../platform/ai/README.md#models)).
@@ -76,7 +83,7 @@ Three layers:
   * The user can change the threshold, like any other value.
 * Too much water also harms the plants. Limits: Q62.
 * The system must not depend on the end user to change the program as the plants grow or the weather
-  changes. Scaling: Q1. Site values: Q3.
+  changes. Scaling: Q1. Site values: see Installation values.
 * **Plan suggestion.** The system suggests a plan from the setup inputs and the plant coefficient tables.
   Without a central server the suggestion is in the Android app; with a central server it is in the
   server software.
