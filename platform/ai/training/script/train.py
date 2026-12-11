@@ -10,7 +10,12 @@ stopping on the last 10 % (by time) of those rows, and forecast year Y.
 Final model: all rows, num_iterations = mean best iteration of the folds, no early stopping.
 Config: training/gen/train.conf.template, filled per run; parameters as in the template, seed = 1.
 
-Output folder (outside the repository):
+--scheme loyo (leave one year out, short model only): for each UTC calendar year Y of the rows
+(partial first and last years included), train on all rows except the origins from 7 days before
+1 January Y to 7 days after 31 December Y, and forecast the origins in Y. No early stopping:
+num_iterations = --iterations (required). Used to find the events (find_events.py).
+
+Output folder (outside the repository), --scheme forward:
   <model>/fold_<Y>/model.txt               fold model
   <model>/fold_<Y>/oos_<model>_<Y>.csv     test-year forecasts:
                                            time_utc, horizon_days, label, forecast, et0_past24
@@ -18,6 +23,10 @@ Output folder (outside the repository):
   <model>/final/train.conf, train.log
   models/<model>.txt                       final model
   train_summary.csv                        rows per set and best iteration of each fold
+--scheme loyo:
+  short_loyo/fold_<Y>/model.txt, oos_short_<Y>.csv (same columns), train.conf, train.log,
+  predict.log
+  short_loyo/loyo_summary.csv              rows per fold
 LightGBM: the binary named in the environment variable LIGHTGBM, else lightgbm on PATH.
 """
 
@@ -45,6 +54,9 @@ PLACEHOLDER = re.compile(r"@[A-Z]+@")
 OOS_COLUMNS = ("time_utc", "horizon_days", "label", "forecast", "et0_past24")
 SUMMARY_COLUMNS = ("model", "fold", "fit_from", "fit_to", "fit_rows", "valid_from", "valid_to",
                    "valid_rows", "test_rows", "iterations")
+LOYO_DIR = "short_loyo"
+LOYO_SUMMARY_COLUMNS = ("fold", "train_rows", "train_from", "train_to", "left_out_from",
+                        "left_out_to", "test_rows", "test_from", "test_to", "iterations")
 
 
 def read_rows(path, needed):
@@ -86,6 +98,22 @@ def fold_split(rows, year):
     [Y - 7 d, Y)). With it the long labels (up to 7 days ahead) of the training rows end at Y."""
     start = datetime(year, 1, 1)
     train = [row for row in rows if row[0] < start - GAP]
+    test = [row for row in rows if row[0].year == year]
+    return train, test
+
+
+def loyo_window(year):
+    """[from, to) of the origins left out of the training of the loyo fold Y.
+    ASSUMPTION: "7 days after 31 December Y" is counted from the end of 31 December, so the window is
+    [1 January Y - 7 d, 1 January Y+1 + 7 d). A training origin after Y then has no 7-day input
+    window that overlaps year Y, and one before Y has no label window that reaches into Y."""
+    return datetime(year, 1, 1) - GAP, datetime(year + 1, 1, 1) + GAP
+
+
+def loyo_split(rows, year):
+    """(train, test) of the loyo fold Y: test = origins in Y, train = origins outside loyo_window."""
+    start, stop = loyo_window(year)
+    train = [row for row in rows if row[0] < start or row[0] >= stop]
     test = [row for row in rows if row[0].year == year]
     return train, test
 
@@ -257,6 +285,65 @@ def train_model(name, header, rows, folds, out_dir, binary, template, threads, k
     return summary
 
 
+def train_loyo(header, rows, out_dir, binary, template, threads, iterations, keep_data):
+    """Leave-one-year-out folds of the short model, a fixed number of iterations, no early stopping.
+    Returns the summary rows (dicts of LOYO_SUMMARY_COLUMNS)."""
+    summary = []
+    for year in data_years(rows):
+        fold_dir = out_dir / LOYO_DIR / f"fold_{year}"
+        fold_dir.mkdir(parents=True, exist_ok=True)
+        train, test = loyo_split(rows, year)
+        if not train or not test:
+            sys.exit(f"loyo fold {year}: empty set (train {len(train)}, test {len(test)})")
+        data = {part: fold_dir / f"{part}.csv" for part in ("train", "test")}
+        write_data(data["train"], header, train)
+        write_data(data["test"], header, test)
+        model = fold_dir / "model.txt"
+        conf = fold_dir / "train.conf"
+        conf.write_text(fill_config(template, {"TRAIN": data["train"], "LABEL": LABEL, "MODEL": model},
+                                    {"num_iterations": iterations, "num_threads": threads,
+                                     "seed": SEED},
+                                    remove=("valid", "early_stopping_round")), encoding="utf-8")
+        run_lightgbm(binary, [f"config={conf}"], fold_dir / "train.log")
+        prediction = fold_dir / "predict.txt"
+        run_lightgbm(binary, ["task=predict", f"data={data['test']}", "header=true",
+                              f"label_column=name:{LABEL}", f"input_model={model}",
+                              f"output_result={prediction}", f"num_threads={threads}"],
+                     fold_dir / "predict.log")
+        write_oos(fold_dir / f"oos_short_{year}.csv", header, test,
+                  read_predictions(prediction, len(test)))
+        # ASSUMPTION: same as the forward folds: data files and raw predictions deleted unless
+        # --keep-data.
+        if not keep_data:
+            for path in (*data.values(), prediction):
+                path.unlink()
+        start, stop = loyo_window(year)
+        summary.append(dict(zip(LOYO_SUMMARY_COLUMNS, (
+            year, len(train), *span(train), start.strftime(TIME_FORMAT),
+            stop.strftime(TIME_FORMAT), len(test), *span(test), iterations))))
+        print(f"short loyo fold {year}: train {len(train)}, test {len(test)}, "
+              f"iterations {iterations}")
+    return summary
+
+
+def run_loyo(rows_dir, out_dir, binary, template_path, threads, iterations, keep_data):
+    """Loyo folds of the short model; write short_loyo/loyo_summary.csv. Returns the summary rows."""
+    if inside_repository(out_dir):
+        sys.exit(f"the output folder must be outside the repository: {out_dir}")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    template = template_path.read_text(encoding="utf-8")
+    header, rows = read_rows(rows_dir / MODELS["short"], ("time_utc", LABEL, "et0_past24"))
+    if len(data_years(rows)) < 2:
+        sys.exit("loyo needs at least 2 years of rows")
+    summary = train_loyo(header, rows, out_dir, binary, template, threads, iterations, keep_data)
+    # ASSUMPTION: loyo_summary.csv goes into the loyo folder, next to the folds.
+    with (out_dir / LOYO_DIR / "loyo_summary.csv").open("w", newline="", encoding="utf-8") as out:
+        writer = csv.DictWriter(out, LOYO_SUMMARY_COLUMNS, lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(summary)
+    return summary
+
+
 def inside_repository(path):
     try:
         path.resolve().relative_to(REPO_ROOT)
@@ -296,7 +383,12 @@ def main():
     parser.add_argument("--threads", type=int, default=10,
                         help="LightGBM num_threads (default 10)")
     parser.add_argument("--model", choices=("short", "long", "both"), default="both",
-                        help="which model to train (default both)")
+                        help="which model to train (default both; loyo trains the short model only)")
+    parser.add_argument("--scheme", choices=("forward", "loyo"), default="forward",
+                        help="forward: folds forward by year and the final model (default); "
+                             "loyo: leave one year out, short model only")
+    parser.add_argument("--iterations", type=int, metavar="N",
+                        help="loyo only, required: num_iterations of every loyo fold")
     parser.add_argument("--template", type=Path, default=DEFAULT_TEMPLATE,
                         help="LightGBM config template (default training/gen/train.conf.template)")
     parser.add_argument("--keep-data", action="store_true",
@@ -304,6 +396,20 @@ def main():
     args = parser.parse_args()
     if args.threads < 1:
         sys.exit("--threads must be at least 1")
+    if args.scheme == "loyo":
+        # ASSUMPTION: --model long with loyo is an error; "both" (the default) and "short" train
+        # the short model.
+        if args.model == "long":
+            sys.exit("--scheme loyo trains the short model only")
+        if args.iterations is None or args.iterations < 1:
+            sys.exit("--scheme loyo needs --iterations N (N >= 1)")
+        run_loyo(args.rows_dir, args.out_dir, find_lightgbm(), args.template, args.threads,
+                 args.iterations, args.keep_data)
+        return
+    # ASSUMPTION: --iterations with the forward scheme is an error (the forward folds use early
+    # stopping and the final model the mean best iteration).
+    if args.iterations is not None:
+        sys.exit("--iterations is used with --scheme loyo only")
     models = ("short", "long") if args.model == "both" else (args.model,)
     run(args.rows_dir, args.out_dir, find_lightgbm(), args.template, args.threads, models,
         args.keep_data)
