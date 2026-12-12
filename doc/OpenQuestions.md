@@ -1,0 +1,108 @@
+# Open Questions
+
+[← Back to the main README](../README.md)
+
+Design points of the firmware and the hardware that are not decided yet. Each question carries a
+proposal. A proposal is not a decision. When a question is answered, the answer moves into the right
+document and the question is removed from this file.
+
+The IDs are kept stable, so there are gaps: questions about the water decision and the AI training are
+not part of this repository.
+
+## Contents
+
+* [Line parameters](#line-parameters)
+* [Water pressure and line calibration](#water-pressure-and-line-calibration)
+* [Emergency watering](#emergency-watering)
+* [Suspend and resume](#suspend-and-resume)
+* [Clock](#clock)
+* [Settings](#settings)
+* [Hardware](#hardware)
+* [Platform Sensors](#platform-sensors)
+* [AI module](#ai-module)
+* [Data](#data)
+
+## Line parameters
+
+| ID | Question | Proposal |
+|---|---|---|
+| Q5 | Besides dripper type, flow and drippers per plant, is the minimum pressure for full flow given per line? | Yes, for non-compensating drippers. |
+| Q6 | Where and how are the new per-line fields stored? | In the `config` partition, protocol revision 2. Binary layout decided in `doc/stractures.md` and `configuration.h` together. |
+
+## Water pressure and line calibration
+
+| ID | Question | Proposal |
+|---|---|---|
+| Q7 | How is low (not zero) pressure handled during a run? | Pressure-compensating drippers: count the run time only above the line's minimum pressure, and extend the run until it is reached. Non-compensating drippers: weight the time by √(P / P nominal). Always within the maximum open time. |
+| Q9 | How is a line signature measured? | All valves closed, read the static pressure. Open one line alone, wait until stable, read again. The drop is the signature. The signature is the median of many measurements. |
+| Q10 | When does calibration run? | At installation, then on a schedule, at night. Every normal single-line watering also gives a measurement. |
+| Q11 | How are the readings interpreted? | Current but no drop: hydraulic fault. No current: electrical fault. Drop much larger than the signature: leak. One signature changes and stays: line changed or clogged. All signatures smaller together: filter clogging (sensor before the filter). Pressure falls with all valves closed: garden tap or leak. |
+| Q12 | How is external use (a garden tap on the same line) filtered out in the background? | Measure only the step at the moment a valve opens or closes. Drop the sample if the static pressure is not stable. An alert needs the same pattern over several waterings. |
+| Q13 | How is the valve current measured on the common 24 VAC line? | A shunt or a current transformer to ADS1115 #1 AIN3. |
+
+## Emergency watering
+
+| ID | Question | Proposal |
+|---|---|---|
+| Q14 | How are manual and automatic emergency events told apart? | A source field (manual, auto) on the emergency event. |
+| Q16 | What limits apply? | Automatic: caps per day and per week per line, cancelled if a manual event ran recently. Manual: no caps, but the pressure checks and the maximum open time apply. Short top-up, early in the morning. |
+
+## Suspend and resume
+
+| ID | Question | Proposal |
+|---|---|---|
+| Q19 | Area soil moisture sensor: wet and dry thresholds, and how long irrigation is delayed after rain? | Separate wet and dry thresholds; irrigation resumes when the soil reads dry. |
+
+## Clock
+
+| ID | Question | Proposal |
+|---|---|---|
+| Q20 | What happens when there is no valid time (after a power loss with no sync, and the flash option off)? | No scheduled watering until the time is synchronised; manual commands still work; an alert is sent when possible. |
+| Q21 | Is the hourly time save to flash on or off by default? | Off. |
+| Q53 | SNTP (already in the design) reaches time servers outside the system. Is it kept under the "no external network" rule? | Keep it: it only reads the time and sends no data. A server on the local network is an option. |
+
+## Settings
+
+| ID | Question | Proposal |
+|---|---|---|
+| Q22 | Where does each new setting live? | `ENABLE_HW` mask: what hardware is fitted. `ENABLE_SW` mask: which features run. `setup` NVS keys: site values. `config` partition: how the lines are watered. Learned state (signatures, ET0 reference, deferred events): its own NVS namespace. |
+| Q23 | New `HardwareEnable` bits? | 0x800 `SensorWindDirection`, 0x1000 `SensorSoilMoisture`, 0x2000 `ValveCurrent`, 0x4000 `FlowMeter`, 0x8000 `PressureAfterFilter`. |
+| Q24 | New `SoftwareEnable` bits? | 0x02 `AutoEmergency`, 0x04 `AutoResume`, 0x08 `LineCalibration`, 0x10 `StrictTime` (ON: no schedule without a valid time). Each named so that ON is the safe value, because all bits start ON. |
+| Q25 | New site keys? | `LATITUDE`, `ELEVATION`, `WIND_NORTH_OFFSET`, in a new `site` section of `mod_types.yaml`. |
+| Q76 | How does a firmware image reach each unit (no external network)? | Not a decision. The same paths as an irrigation program (Android app, central server over MQTT); the C6 passes the S3's image on. |
+| Q77 | C6 flash plan for OTA: two app slots in 4 MB? | Not a decision. A release build (size optimised) and two slots (`ota_0`, `ota_1`) plus `otadata`, if the app fits in about 1.8 MB. |
+
+## Hardware
+
+| ID | Question | Proposal |
+|---|---|---|
+| Q26 | Which C6 pin for the optional flow meter? | GPIO 2 or 3 (both free), counted by the PCNT peripheral. |
+| Q27 | Is a spare AUX input added to the Platform Sensors? | One protected input on a free ADC pin from J3, for a future sensor. |
+| Q28 | Which J3 pin is the wind direction input? | A free ADC-capable pin (PA6 or PA7, to check in the datasheet). |
+| Q29 | AS5600 output mode? | Analog, reduced range (10–90 % VDD), burned once into OTP, so a rail value means "disconnected". DIR to GND. |
+| Q49 | Pull-up value for the disconnect detection on analog inputs? | 1 MΩ to 3.3 V, after any divider. |
+| Q50 | Which soil moisture sensor type? | Capacitive (a resistive probe corrodes in the soil). |
+
+## Platform Sensors
+
+| ID | Question | Proposal |
+|---|---|---|
+| Q30 | How does a board return to "unaddressed"? | An input held at boot. |
+| Q31 | Where does the wind direction go in the Modbus map? | The planned `Wind` slot or a new register, angle in 0.1° after the north offset, or "invalid". |
+
+## AI module
+
+| ID | Question | Proposal |
+|---|---|---|
+| Q38 | How is the model stored and updated on the S3? | As data in its own flash partition (version header, CRC), read by a small interpreter, with a default model built into the firmware. |
+| Q39 | C6 ↔ S3 messages? | `frame`, `history`, `infer` (C6 → S3), `forecast` (S3 → C6). |
+| Q40 | How much history does the S3 keep? | 72 h to 30 days in flash. (The short model runs once a day.) |
+| Q41 | What does the S3 answer when the history is too short? | "Unknown"; the C6 uses today's ET0. |
+| Q51 | On the backup battery, who keeps the history the S3 needs? | The C6 keeps a 72 h ring buffer (about 3 KB) and sends it with `history` after it switches the S3 on. |
+
+## Data
+
+| ID | Question | Proposal |
+|---|---|---|
+| Q45 | Is telemetry stored on the central server for training? | A subscriber that stores telemetry and events. |
+| Q52 | Without a network the data is collected by phone (Android app) near the computer, about every two weeks. Where does the C6 keep it between visits? | An internal flash partition (about 6 KB per day). |
