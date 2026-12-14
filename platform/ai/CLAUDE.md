@@ -5,7 +5,7 @@ when; this file says how.
 
 Read with it: `README.md` here.
 
-This repository holds the firmware of the AI module (a generic engine) and two scripts that make a demo
+This repository holds the firmware of AIUnit (a generic engine) and two scripts that make a demo
 bundle from made-up sensor values. How a model is made (data, calculations, training, research) and the real model are
 not part of this repository, and nothing of them may be added: no script, and nothing in code, comments,
 names, help text, test values or docs. A public file shows what the engine can do, never what the real
@@ -32,10 +32,10 @@ model does with it.
 
 ## Demo bundle
 
-* `training/scripts/make_demo_data.py <out.psv> --years N --winter TMIN TMAX --summer TMIN TMAX`: invents a
+* `training/scripts/make_demo_data.py -o <out.psv> --years N --winter TMIN TMAX --summer TMIN TMAX`: invents a
   sensor history for a made-up site, step `STEP_MIN` (30 minutes, set in the script), columns
   `time_utc|temp_c|rh_pct|pressure_hpa|global_rad_wm2|wind_speed_ms|wind_dir_deg`.
-* `training/scripts/make_demo_bundle.py <history.psv> <out_dir>`: makes a bundle with the same files and
+* `training/scripts/make_demo_bundle.py <history.psv> -o <out_dir>`: makes a bundle with the same files and
   format as a real one (`manifest.json` with `"demo": true`, `features.json`, `mean_/spread_short/long.txt`,
   `calibration.psv`, `et0_month.psv`, `normals_temp_c.psv`, `normals_rh_pct.psv`, `rules.json`): a short
   generic input list, a made-up target, small LightGBM models, one rule.

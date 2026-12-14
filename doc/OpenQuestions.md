@@ -19,7 +19,7 @@ not part of this repository.
 * [Settings](#settings)
 * [Hardware](#hardware)
 * [Platform Sensors](#platform-sensors)
-* [AI module](#ai-module)
+* [AIUnit](#aiunit)
 * [Data](#data)
 
 ## Line parameters
@@ -69,15 +69,15 @@ not part of this repository.
 | Q23 | New `HardwareEnable` bits? | 0x800 `SensorWindDirection`, 0x1000 `SensorSoilMoisture`, 0x2000 `ValveCurrent`, 0x4000 `FlowMeter`, 0x8000 `PressureAfterFilter`. |
 | Q24 | New `SoftwareEnable` bits? | 0x02 `AutoEmergency`, 0x04 `AutoResume`, 0x08 `LineCalibration`, 0x10 `StrictTime` (ON: no schedule without a valid time). Each named so that ON is the safe value, because all bits start ON. |
 | Q25 | New site keys? | `LATITUDE`, `ELEVATION`, `WIND_NORTH_OFFSET`, in a new `site` section of `mod_types.yaml`. |
-| Q76 | How does a firmware image reach each unit (no external network)? | Not a decision. The same paths as an irrigation program (Android app, central server over MQTT); the C6 passes the S3's image on. |
+| Q76 | How does a firmware image reach each unit (no external network)? | Not a decision. The same paths as an irrigation program (Android app, central server over MQTT); CtrlUnit passes AIUnit's image on. |
 | Q89 | Ranges of the user levels (advanced, full control) per setting? | Not a decision. Confidence level: 60–90 % / 50–99 %. Skip window: 2–8 h / 0–24 h. Sensitivity: 0.5–1.0 / 0–1.5. Manual addition: ±20 % / any. Weather adjustment: 50–100 % / 0–150 %, or off. |
-| Q77 | Which C6 module? (OTA needs two app slots; the weather history needs flash.) | ESP32-C6-WROOM-1-N16 (16 MB flash, the same pins as N4/N8): two OTA slots and the history fit; no external flash. |
+| Q77 | Which CtrlUnit module? (OTA needs two app slots; the weather history needs flash.) | ESP32-C6-WROOM-1-N16 (16 MB flash, the same pins as N4/N8): two OTA slots and the history fit; no external flash. |
 
 ## Hardware
 
 | ID | Question | Proposal |
 |---|---|---|
-| Q26 | Which C6 pin for the optional flow meter? | GPIO 2 or 3 (both free), counted by the PCNT peripheral. |
+| Q26 | Which ESP32-C6 pin for the optional flow meter? | GPIO 2 or 3 (both free), counted by the PCNT peripheral. |
 | Q27 | Is a spare AUX input added to the Platform Sensors? | One protected input on a free ADC pin from J3, for a future sensor. |
 | Q28 | Which J3 pin is the wind direction input? | A free ADC-capable pin (PA6 or PA7, to check in the datasheet). |
 | Q29 | AS5600 output mode? | Analog, reduced range (10–90 % VDD), burned once into OTP, so a rail value means "disconnected". DIR to GND. |
@@ -91,13 +91,13 @@ not part of this repository.
 | Q30 | How does a board return to "unaddressed"? | An input held at boot. |
 | Q31 | Where does the wind direction go in the Modbus map? | The planned `Wind` slot or a new register, angle in 0.1° after the north offset, or "invalid". |
 
-## AI module
+## AIUnit
 
 | ID | Question | Proposal |
 |---|---|---|
-| Q38 | The binary format of the model bundle on the S3? | Built from the text bundle (format v1) by a public converter, in its own flash partition, with a demo bundle built into the firmware. The bundle files always go together in one version. |
-| Q39 | C6 ↔ S3 wire format? | Decided: the C6 asks (an addition request, a heat event check) and the S3 answers; the S3 asks the C6 for the history when it starts or sees a gap. Open: the message layout, independent of the transport. |
-| Q41 | What does the S3 answer when the history is too short? | "Unknown"; the C6 uses the configured addition. |
+| Q38 | The binary format of the model bundle on AIUnit? | Built from the text bundle (format v1) by a public converter, in its own flash partition, with a demo bundle built into the firmware. The bundle files always go together in one version. |
+| Q39 | CtrlUnit ↔ AIUnit wire format? | Decided: CtrlUnit asks (an addition request, a heat event check) and AIUnit answers; AIUnit asks CtrlUnit for the history when it starts or sees a gap. Open: the message layout, independent of the transport. |
+| Q41 | What does AIUnit answer when the history is too short? | "Unknown"; CtrlUnit uses the configured addition. |
 
 ## Data
 

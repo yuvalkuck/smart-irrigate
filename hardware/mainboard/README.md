@@ -8,17 +8,17 @@ Schematic: `mainboard.kicad_sch`. The sheet carries only the wire-colour legend.
   (`gpio_valve_0` to `gpio_valve_7` = GPIO 1, 14, 18, 21, 22, 16, 17, 5), with `CONFIG_DEVICE_MAX_VALVES` = 8.
   All 8 relay channels are valves.
 * GPIO 16/17 are UART0, so the console runs on USB Serial/JTAG.
-* IO2 and IO3 (header A1, A2) are the only C6 GPIOs on the FireBeetle 2 header that are not connected.
+* IO2 and IO3 (header A1, A2) are the only ESP32-C6 GPIOs on the FireBeetle 2 header that are not connected.
   More valves, the 24 VAC inverter enable (P12), the
   inverter fault input (P15), the mains-detect input (P11) and the charger status inputs (P16 `STAT1`,
   P17 `STAT2`) use the I2C expander U5.
 * The 3.3 V valve GPIOs go through two SN74AHCT125N quad buffers: U10 for valves 1-4 and U11 for
   valves 5-8. The buffer outputs go to J15 pins 2-9 (relay inputs IN1..IN8), which get 5 V logic. All
   `/OE` pins are tied to GND, and each chip has a 100 nF decoupling capacitor (C9, C10). The wires from the
-  C6 to the buffers are named `VALVE1`-`VALVE8`.
+  ESP32-C6 to the buffers are named `VALVE1`-`VALVE8`.
 * The 8-channel relay module is off the board. J15 (1x10, 2.54 mm) is its control header: 1 = GND,
   2-9 = IN1-IN8, 10 = +5V.
-* The buffer outputs have no pull resistors. The state of the relay inputs while the C6 GPIOs float at
+* The buffer outputs have no pull resistors. The state of the relay inputs while the ESP32-C6 GPIOs float at
   reset is unknown. It depends on the input circuit of the relay module.
 * The relay contacts are on the relay module, not on this board: J2 pin 1 goes to COM1..8, NO1..8 go
   to valves 1..8, and J2 pin 2 goes to the valve common.
@@ -44,8 +44,8 @@ Schematic: `mainboard.kicad_sch`. The sheet carries only the wire-colour legend.
 * The ESP32-S3 (A3) runs from the switched 5 V line (DevKit 5V0 pin). Q1 (AO3401A P-FET) connects
   +5V to it, and Q2 (BSS138) drives its gate. R34 (100k) holds Q1 off when Q2 is off. The switched 5 V
   line also feeds the LCD (J6) and the HV side of the level shifter U9.
-* U5 P13 controls Q2. R35 (100k) pulls it up to +3V3, so the S3 is on by default (also while P13
-  floats at boot). Firmware pulls P13 low to power the S3 down.
+* U5 P13 controls Q2. R35 (100k) pulls it up to +3V3, so the ESP32-S3 is on by default (also while P13
+  floats at boot). Firmware pulls P13 low to power the ESP32-S3 down.
 * The battery-state LED DS12 (with R33, 470 R) is on U5 P07 (`LED_BAT`).
 * The buzzer BZ1 is an active 5 V buzzer (it needs a built-in oscillator). Q3 (BSS138) switches it from
   U5 P14, R36 (2.2k) holds the gate low, and D8 (1N4148W) is the flyback diode.
@@ -94,11 +94,11 @@ Open points of this block:
 ## ESP32-S3 link
 
 * IO6/IO7 are the UART1 link to A3: A3 IO17 TX goes to IO7, and IO6 goes to A3 IO18 RX. J4 (1x3 pin header,
-  2.54 mm) is a logic-analyzer tap on the C6 side of the same wires: 1 = `S3_TX`, 2 = `S3_RX`, 3 = GND.
-* Q4 (BSS138) isolates the C6 TX line (`S3_RX`, C6 side) from the S3 RX pin (A3 IO18) while the S3 is
-  powered down. Its gate is on the switched 5 V line, so the line opens by itself when Q1 cuts the S3 supply. The drain is
-  on the C6 side, so the body diode cannot feed the unpowered S3. The S3 TX line (`S3_TX`) needs no
-  isolation, and R16 keeps it pulled up on the C6 side.
+  2.54 mm) is a logic-analyzer tap on the ESP32-C6 side of the same wires: 1 = `S3_TX`, 2 = `S3_RX`, 3 = GND.
+* Q4 (BSS138) isolates the ESP32-C6 TX line (`S3_RX`, ESP32-C6 side) from the ESP32-S3 RX pin (A3 IO18) while the ESP32-S3 is
+  powered down. Its gate is on the switched 5 V line, so the line opens by itself when Q1 cuts the ESP32-S3 supply. The drain is
+  on the ESP32-C6 side, so the body diode cannot feed the unpowered ESP32-S3. The ESP32-S3 TX line (`S3_TX`) needs no
+  isolation, and R16 keeps it pulled up on the ESP32-C6 side.
 
 ## RS-485 to the sensor cluster
 
@@ -130,7 +130,7 @@ Open points of this block:
 ## LCD and keys on the ESP32-S3
 
 * J6 LCD2004 I2C: 1 = GND, 2 = VCC, 3 = SDA, 4 = SCL. On A3: IO8 is SDA and IO9 is SCL. VCC comes from the
-  switched 5 V line (Q1 drain), so the LCD is off when the S3 is powered down.
+  switched 5 V line (Q1 drain), so the LCD is off when the ESP32-S3 is powered down.
 * J7 (1x5 pin header, 2.54 mm) takes the 4 keys: 1 = GND, 2 = OK, 3 = UP, 4 = DOWN, 5 = BACK. A key
   connects its wire to GND. The resistor ladder is on the board: OK goes straight to the `KEYS` node,
   UP through R12 (2.2k), DOWN through R13 (5.6k), BACK through R14 (15k). `KEYS` goes to A3 IO4

@@ -30,7 +30,7 @@
   * [Suspend and resume](doc/IrrigationPlan.md#suspend-and-resume)
   * [Hardware requirements](doc/IrrigationPlan.md#hardware-requirements)
 * [Open Questions](doc/OpenQuestions.md)
-* [AI Platform (ESP32-S3)](platform/ai/README.md)
+* [AIUnit](platform/ai/README.md)
 * [Heat and Environment](doc/HeatAndEnvironment.md)
 * [Building from Scratch](doc/BuildingFromScratch.md)
   * [Build dependencies](doc/BuildingFromScratch.md#build-dependencies)
@@ -45,11 +45,15 @@
 ## Project Description
 **Smart Irrigate** is an automated, low-power irrigation controller engineered for the **ESP-IDF 6.1 framework** running on the ESP32-C6 FireBeetle 2 platform. The device acts as an intelligent edge-computing node that monitors microclimate variables, tracks live hydraulic line pressure data, and manages a matrix of physical AC water valves using an external relay array.
 
+**Units:** the docs name the controllers by role, not by chip. Where a doc is about pins or other hardware, it names the chip.
+* **CtrlUnit:** the irrigation controller. Currently an ESP32-C6 (FireBeetle 2); a move to an ESP32-C5-WROOM-1 is planned.
+* **AIUnit:** the companion AI unit. Currently an ESP32-S3 (DevKitC-1).
+
 ### System Tiers
 Smart Irrigate is designed to operate as a three-tier system, from a fully autonomous single unit up to a fleet managed by a central control server:
-* **Standalone Irrigation Computer:** The ESP32-C6 unit described above can run entirely on its own. It accepts a configuration (valve schedules, environmental baselines, thresholds) pushed from a phone app during provisioning or from a server over MQTT, and independently drives the valve relays according to that configuration and its own sensor readings — no continuous connection to a backend is required for it to keep irrigating correctly.
-* **Companion AI Module (ESP32-S3):** A second, chained ESP32-S3 module. The irrigation computer asks it how much to add to a watering, with the current sensor values, and it answers from the weather by local AI/ML inference. Inference always runs standalone on the ESP32-S3 itself — it does not require the central server to function. The model it runs is made outside this repository and reaches the ESP32-S3 as a data file (the system has no external network). Details: [AI Platform](platform/ai/README.md).
-* **Central Control Server:** A backend service capable of managing a fleet of many standalone irrigation computers simultaneously. It ingests each unit's microclimate telemetry, status, and irrigation event history over MQTT, and can push updated configurations to any unit. It also coordinates with each unit's companion AI module, updating the AI's plan when broader, cross-site or historical data (e.g. regional weather trends) warrants a change beyond what the local AI module alone would decide.
+* **Standalone Irrigation Computer:** CtrlUnit, the unit described above, can run entirely on its own. It accepts a configuration (valve schedules, environmental baselines, thresholds) pushed from a phone app during provisioning or from a server over MQTT, and independently drives the valve relays according to that configuration and its own sensor readings — no continuous connection to a backend is required for it to keep irrigating correctly.
+* **AIUnit:** A second, chained module. The irrigation computer asks it how much to add to a watering, with the current sensor values, and it answers from the weather by local AI/ML inference. Inference always runs standalone on AIUnit itself — it does not require the central server to function. The model it runs is made outside this repository and reaches AIUnit as a data file (the system has no external network). Details: [AIUnit](platform/ai/README.md).
+* **Central Control Server:** A backend service capable of managing a fleet of many standalone irrigation computers simultaneously. It ingests each unit's microclimate telemetry, status, and irrigation event history over MQTT, and can push updated configurations to any unit. It also coordinates with each unit's AIUnit, updating the AI's plan when broader, cross-site or historical data (e.g. regional weather trends) warrants a change beyond what the local AIUnit alone would decide.
   * It is possible to use only a single device with central control server. 
 
 ```mermaid
@@ -58,31 +62,31 @@ graph TD
     Server[Central Control Server]
 
     subgraph Site["Irrigation Site (one of many)"]
-        IC[Standalone Irrigation Computer<br/>ESP32-C6]
-        AI[Companion AI Module<br/>ESP32-S3<br/>always-local inference]
+        CtrlUnit["CtrlUnit<br/>irrigation computer"]
+        AIUnit["AIUnit<br/>always-local inference"]
         Valves[Relay-Controlled Water Valves]
         Sensors[Microclimate & Water-Supply Sensors]
 
-        Sensors -- readings --> IC
-        IC -- drives --> Valves
-        IC -- request with sensor values --> AI
-        AI -- minutes to add --> IC
+        Sensors -- readings --> CtrlUnit
+        CtrlUnit -- drives --> Valves
+        CtrlUnit -- request with sensor values --> AIUnit
+        AIUnit -- minutes to add --> CtrlUnit
     end
 
-    Phone -- provisioning / configuration --> IC
-    Server -- configuration / commands --> IC
-    IC -- telemetry, status, event history --> Server
-    Server -- model update --> IC
+    Phone -- provisioning / configuration --> CtrlUnit
+    Server -- configuration / commands --> CtrlUnit
+    CtrlUnit -- telemetry, status, event history --> Server
+    Server -- model update --> CtrlUnit
 ```
 
 ### Self-update
 Self-update is part of the architecture of the whole project. It does not exist yet. There are two kinds:
-* **Firmware update (OTA):** the C6 and the S3 must be able to update their firmware in the field, without a cable.
+* **Firmware update (OTA):** CtrlUnit and AIUnit must be able to update their firmware in the field, without a cable.
   * **ESP32-C6:** it now runs a debug build, and its 4 MB flash holds one 1600K app slot, so there is no room for a second slot. Flash plan: [Q77](doc/OpenQuestions.md#settings).
   * **ESP32-S3:** 16 MB flash, so it should be easier.
   * **Platform Sensors (STM32C011):** not planned for now. The STM32 mainly handles the communication with the hardware parts.
   * How a firmware image reaches a unit (the system has no external network): [Q76](doc/OpenQuestions.md#settings).
-* **Data update:** an irrigation program, a configuration or an AI model file. All use the same mechanism: the structure supports different data types. An AI model file reaches the C6 like an irrigation program, and the C6 writes it to the S3, so the two do not have to be connected in parallel.
+* **Data update:** an irrigation program, a configuration or an AI model file. All use the same mechanism: the structure supports different data types. An AI model file reaches CtrlUnit like an irrigation program, and CtrlUnit writes it to AIUnit, so the two do not have to be connected in parallel.
 
 ### Setup & Operational Mode 
 The software architecture leverages ESP-IDF 6.1 optimizations—such as the memory-efficient **Picolibc standard library**—to run proactive edge-logic routines. Smart Irrigate transitions between two software-controlled lifecycles evaluated at boot time:
@@ -127,7 +131,7 @@ Smart Irrigate explicitly avoids relying on a high density of localized ground m
 * **Thermal Inertia & Soil Mass Tracking:** A ruggedized, single-point digital thermometer (DS18B20) is deployed just below the topsoil layer. This serves as a thermal anchor, tracking core soil temperature trends against rapid shifts in air temperature to accurately determine evaporation behavior influenced by soil thermal mass.
 * **Boundary Layer Wind Dynamics (Active Analog Processing):** To account for wind stripping away the humid air layer around leaves and increasing plant water loss, the system actively processes live wind speed metrics. An analog wind sensor continuously tracks ambient velocities up to 30 meters per second with a high-accuracy resolution of 0.1 meters per second. The edge logic combines this velocity data with local temperature and humidity readings, automatically increasing watering durations during windy periods to compensate for faster soil drying.
 * **Barometric Weather Prediction & Seasonal Inflection Tracking:** The system monitors short-term barometric pressure tendencies using the BMP581 to anticipate regional rain fronts, adjusting upcoming irrigation volumes dynamically. On a macro-scale, the device cross-references its real-time atmospheric tracking with historical trends sent via the MQTT broker to map seasonal inflections (e.g., changes in solar intensity, regional winds, and seasonal dry spells). This atmospheric data profile allows the system to accurately predict landscape water depletion across the entire zone without deploying numerous spot-checking ground probes.
-* **Environmental Compensation (Adaptive Volume):** The user program is the baseline. The irrigation computer adds an amount to it, from the configuration or from the AI module. See the [Irrigation Plan](doc/IrrigationPlan.md#water-amount).
+* **Environmental Compensation (Adaptive Volume):** The user program is the baseline. The irrigation computer adds an amount to it, from the configuration or from AIUnit. See the [Irrigation Plan](doc/IrrigationPlan.md#water-amount).
 
 ### Hydraulic Feedback & Healing (Zero-Pressure Handling)
 * If the system opens a relay to actuate a valve but the XDB401 transmitter reports a **"No Water Pressure"** state (indicating a dry main line, pump failure, or supply cutoff), the controller proactively shuts down the valve to protect hardware and avoid dry cycling.
@@ -146,7 +150,7 @@ Decided points: [Irrigation Plan](doc/IrrigationPlan.md). Open points: [Open Que
 * **Line calibration:** each line is opened alone to learn what to expect from it and to check its valve. The valve current is measured too.
 * **Emergency watering:** manual, and automatic pre-watering when unexpected heat comes between waterings.
 * **Suspend and resume:** the user can suspend irrigation; it resumes by time, or by a change in temperature if the user forgot. An optional area soil moisture sensor can stop irrigation.
-* **AI module:** forecasts from its own model and the collected data only (no weather service), so the plants can be prepared (for example for a hamsin).
+* **AIUnit:** forecasts from its own model and the collected data only (no weather service), so the plants can be prepared (for example for a hamsin).
 
 ---
 

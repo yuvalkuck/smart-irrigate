@@ -22,14 +22,14 @@ the software settle first; the board comes after.
 * [Settings](#settings)
 * [Hardware requirements](#hardware-requirements)
 * [Platform Sensors](#platform-sensors)
-* [AI module](#ai-module)
+* [AIUnit](#aiunit)
 
 
 ## Rules
 
 * **No external network.** Nothing in the system downloads or updates from outside. External data comes
   in only as files downloaded by hand. The central MQTT server is part of the system. SNTP: Q53.
-* **No weather forecast service.** Forecasts come only from the AI module and the station's own data.
+* **No weather forecast service.** Forecasts come only from AIUnit and the station's own data.
 * **Standalone first.** Each irrigation computer works alone. The MQTT center can control more than one
   system.
 * **Cheap, separate sensors.** No sensor kits.
@@ -39,10 +39,10 @@ the software settle first; the board comes after.
 ## Water amount
 
 * **The base program and the addition.** The base program of each line always comes from the
-  configuration. The C6 adds an amount to each watering, which may be negative; its firmware is the same
-  with or without the AI module.
-  * Without the AI module: a fixed addition per season, set by the user in the configuration.
-  * With the AI module: the C6 asks the module how much to add (the AI module features run only with it).
+  configuration. CtrlUnit adds an amount to each watering, which may be negative; its firmware is the same
+  with or without AIUnit.
+  * Without AIUnit: a fixed addition per season, set by the user in the configuration.
+  * With AIUnit: CtrlUnit asks the module how much to add (AIUnit features run only with it).
     The method is not part of this repository.
 * **Confidence level:** a user setting (60, 70, 80, 90 %; default 70 %): how sure the system should be
   that the plants get enough water.
@@ -61,7 +61,7 @@ the software settle first; the board comes after.
   * elevation is not entered: it is derived from the measured air pressure.
 * **The user's setting always overrides the system's suggestion.** The user can switch off the weather
   adjustment for any line.
-* **The C6 does not judge values** (a line may fill a pond): it checks only that the data arrived whole
+* **CtrlUnit does not judge values** (a line may fill a pond): it checks only that the data arrived whole
   (checksum, version) and the hardware safety rules (for example no valve without a pressure reading).
 
 ## Water pressure
@@ -89,8 +89,8 @@ before the filter.
 ## Emergency watering
 
 * The existing `ProgramTyEmergency` type, born for manual use, is used for it.
-* Without the AI module it is the user's tool for a heat event: added by hand.
-* With the AI module it is also started automatically when the module detects a heat event, on the lines
+* Without AIUnit it is the user's tool for a heat event: added by hand.
+* With AIUnit it is also started automatically when the module detects a heat event, on the lines
   whose emergency switch is on.
 * **Skip window:** an automatic emergency watering is skipped when the line's next watering is within the
   window (default 4 hours; a user setting).
@@ -112,28 +112,28 @@ before the filter.
 
 ## Clock
 
-* No RTC chip. The C6 lithium battery keeps the C6 and its clock running during a power cut.
+* No RTC chip. CtrlUnit's lithium battery keeps CtrlUnit and its clock running during a power cut.
 * Time sources: SNTP, or the phone when there is no Wi-Fi.
 * Optional: store the time in flash every hour and continue from it after a power loss. It can be
   switched off in the software configuration. Default: Q21. No valid time: Q20.
 
 ## Batteries
 
-* **C6 lithium battery:** connected to the C6 only.
-* **The S3 has no battery.** It is fed from the main box 5 V through the P13 switch.
-* **Backup battery (24 V, later):** when the system runs from it, the S3 is off to save power. The C6 can
+* **CtrlUnit lithium battery:** connected to CtrlUnit only.
+* **AIUnit has no battery.** It is fed from the main box 5 V through the P13 switch.
+* **Backup battery (24 V, later):** when the system runs from it, AIUnit is off to save power. CtrlUnit can
   switch it on for a forecast and off again.
-* **No network at all (later):** the C6 stores data in flash until the network returns.
-* **Weather history in the C6:** the 10-minute sensor history is a ring buffer in the C6's internal flash.
-  Always on with the AI module, a switch without it (so the history goes on when the S3 is disconnected).
+* **No network at all (later):** CtrlUnit stores data in flash until the network returns.
+* **Weather history in CtrlUnit:** the 10-minute sensor history is a ring buffer in CtrlUnit's internal flash.
+  Always on with AIUnit, a switch without it (so the history goes on when AIUnit is disconnected).
   Its length is settable (for example 14 days, collected by phone); about 7 KB a day. No external flash
-  chip (C6 module: Q77).
+  chip (CtrlUnit module: Q77).
 
 ## Settings
 
 * Kconfig holds only compile-time limits.
 * **User levels,** in the app only: **novice** gets the full system with the default values; **advanced**
-  can change the defaults within a range; **full control** can go beyond the range. The C6 always gets every
+  can change the defaults within a range; **full control** can go beyond the range. CtrlUnit always gets every
   value, so a change of a range is a change of the app, not of the firmware. Ranges: Q89.
 * Which hardware is fitted and which software features run: the `ENABLE_HW` / `ENABLE_SW` masks
   (`HardwareEnable` / `SoftwareEnable` in `components/flash/include/flash.h`).
@@ -172,15 +172,15 @@ For the PCB design.
 
 * More than one Platform Sensors board can sit on the RS-485 bus, when one board has no room for all the
   sensors.
-* The C6 asks who is there, gets each board's UID with its sensor inventory, and gives each board an
+* CtrlUnit asks who is there, gets each board's UID with its sensor inventory, and gives each board an
   address.
 * Each board finds which sensors are connected: I2C sensors by probing them, analog sensors by the
   pull-up (a missing sensor reads at the top of the range).
 * Open: Q30, Q31.
 
-## AI module
+## AIUnit
 
-The AI module (ESP32-S3) answers the C6 from its own model and the weather history only (see "The base
+AIUnit answers CtrlUnit from its own model and the weather history only (see "The base
 program and the addition"). Its firmware is a generic engine that loads a model bundle as data; the model
 of the project is private; a demo bundle is made from invented values by a public script. Details:
-[AI Platform](../platform/ai/README.md). Open: Q38, Q39, Q41.
+[AIUnit](../platform/ai/README.md). Open: Q38, Q39, Q41.

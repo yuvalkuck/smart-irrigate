@@ -41,7 +41,7 @@ they configure_file to empty strings and provisioning happens entirely at runtim
 
 Run `idf.py menuconfig` to adjust project-specific settings defined in `main/Kconfig.projbuild`:
 valve count (`DEVICE_MAX_VALVES`, must not exceed the `gpio_valve_<n>` entries in
-`components/board_manager/board_peripherals.yaml`), max programs per valve (`DEVICE_MAX_VALVE_CONFIG`), AI module
+`components/board_manager/board_peripherals.yaml`), max programs per valve (`DEVICE_MAX_VALVE_CONFIG`), AIUnit
 availability (`DEVICE_PLATFORM_AI_ENABLE`), the default of the enable masks (`DEVICE_DEFAULT_SW_HW_ENABLE`), power-state valve limits (`DEVICE_MAX_SIMULTANEOUS_OPEN_VALVES` under
 "Main Power ON", `DEVICE_MAX_ROUND_ROBIN_TIME_MINI` slice minutes under "Main Battery ON"), and SoftAP
 provisioning defaults (password, gateway/mask, SSID suffix). Valve GPIOs are declared in `components/board_manager/board_peripherals.yaml`
@@ -56,7 +56,7 @@ in Configuration Mode. A new bit goes into both `flash.h` and `components/protoc
 
 The mains/battery options are defined in Kconfig but no firmware code reads them yet — the
 power-path behaviour is a design in `doc/PowerArchitecture.md` and `doc/PhysicalPlacement.md`
-(24 V DC bus, battery backup, one valve at a time on battery with Wi-Fi and the ESP32-S3
+(24 V DC bus, battery backup, one valve at a time on battery with Wi-Fi and AIUnit
 off), not implemented. Treat those docs as design intent, not current behaviour.
 
 Pin assignments live in `components/board_manager/board_peripherals.yaml` (ESP Board Manager: status LED,
