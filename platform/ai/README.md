@@ -30,11 +30,16 @@ repository. The firmware is the same whatever bundle it runs.
 
 * **The model of the project is private:** its bundle, what is in it and how it is made are not in this
   repository.
-* **Demo bundle:** [training/scripts/make_demo_bundle.py](training/scripts/make_demo_bundle.py) invents sensor values for a
-  made-up site and makes a small bundle in the same format from them. Everything in it is invented; it
-  says nothing about the real model. The files are made when needed and are not committed:
+* **Demo bundle:** two scripts in [training/scripts](training/scripts). Everything in them is invented;
+  they say nothing about the real model. Their output is made when needed and is not committed:
+  * [make_demo_data.py](training/scripts/make_demo_data.py) invents a sensor history for a made-up site
+    (30-minute steps by default): day/night cycle, seasons, a few heat events, gaps.
+  * [make_demo_bundle.py](training/scripts/make_demo_bundle.py) makes a bundle in the same format as a
+    real one from that history: same input variables and outputs, a short generic input list, a made-up
+    target, textbook FAO-56 formulas.
   ```bash
-  python3 training/scripts/make_demo_bundle.py <out_dir>          # needs numpy and the LightGBM Python module
+  python3 training/scripts/make_demo_data.py <history.psv> --years 3 --winter 8 18 --summer 22 31
+  python3 training/scripts/make_demo_bundle.py <history.psv> <out_dir>   # needs numpy and the LightGBM Python module
   ```
 * **Model update:** a new bundle is data, not new firmware, and its files always go together in one
   version. It reaches the C6 by the same mechanism as an irrigation program, and the C6 writes it to the
