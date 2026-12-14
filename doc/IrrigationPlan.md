@@ -38,9 +38,19 @@ the software settle first; the board comes after.
 
 ## Water amount
 
-* The user program is the base.
-* The water amount is calculated on the device from the evaporation (Penman-Monteith, from the station's
-  own sensors) and the setup of each line. The method is not part of this repository.
+* **The base program and the addition.** The base program of each line always comes from the
+  configuration. The C6 adds an amount to each watering, which may be negative; its firmware is the same
+  with or without the AI module.
+  * Without the AI module: a fixed addition per season, set by the user in the configuration.
+  * With the AI module: the C6 asks the module how much to add (the AI module features run only with it).
+    The method is not part of this repository.
+* **Confidence level:** a user setting (60, 70, 80, 90 %; default 70 %): how sure the system should be
+  that the plants get enough water.
+* **Per line:** plant type (from a list; it sets the plant's defaults), sensitivity to heat events (0 to 1),
+  switches for the weather adjustment and for the automatic emergency watering (default on; the user
+  decides, for example for a line indoors), and a manual addition (minutes or percent).
+* **A feature runs only when the sensors it needs are there and working;** otherwise it is off and the line
+  gets the base program with its configured addition.
 * **Setup inputs per line:** plant, plant age, soil type, place (in the ground or in a pot), outdoor or
   indoor, dripper type (pressure-compensating or not), dripper flow, drippers per plant, and the date the
   program is set. For a pot: the pot depth. Hydraulic information per line: Q5. Storage: Q6.
@@ -51,6 +61,8 @@ the software settle first; the board comes after.
   * elevation is not entered: it is derived from the measured air pressure.
 * **The user's setting always overrides the system's suggestion.** The user can switch off the weather
   adjustment for any line.
+* **The C6 does not judge values** (a line may fill a pond): it checks only that the data arrived whole
+  (checksum, version) and the hardware safety rules (for example no valve without a pressure reading).
 
 ## Water pressure
 
@@ -77,8 +89,15 @@ before the filter.
 ## Emergency watering
 
 * The existing `ProgramTyEmergency` type, born for manual use, is used for it.
-* It is also used automatically, when the AI module decides that the plants of a line need water before
-  their next watering (not part of this repository).
+* Without the AI module it is the user's tool for a heat event: added by hand.
+* With the AI module it is also started automatically when the module detects a heat event, on the lines
+  whose emergency switch is on.
+* **Skip window:** an automatic emergency watering is skipped when the line's next watering is within the
+  window (default 4 hours; a user setting).
+* **Covering rule,** for a request of T minutes on a line:
+  * the line's valve is open now and the time left covers T: nothing more;
+  * the line's valve is open now and the time left is less than T: only the difference is added;
+  * the valve is closed: T in full.
 * Details: Q14, Q16.
 
 ## Suspend and resume
@@ -103,13 +122,19 @@ before the filter.
 * **C6 lithium battery:** connected to the C6 only.
 * **The S3 has no battery.** It is fed from the main box 5 V through the P13 switch.
 * **Backup battery (24 V, later):** when the system runs from it, the S3 is off to save power. The C6 can
-  switch it on for a forecast and off again. History for this: Q51.
-* **No network at all (later):** the C6 stores data in flash until the network returns. Size and place: Q52.
-  An external flash chip is a long-term option.
+  switch it on for a forecast and off again.
+* **No network at all (later):** the C6 stores data in flash until the network returns.
+* **Weather history in the C6:** the 10-minute sensor history is a ring buffer in the C6's internal flash.
+  Always on with the AI module, a switch without it (so the history goes on when the S3 is disconnected).
+  Its length is settable (for example 14 days, collected by phone); about 7 KB a day. No external flash
+  chip (C6 module: Q77).
 
 ## Settings
 
 * Kconfig holds only compile-time limits.
+* **User levels,** in the app only: **novice** gets the full system with the default values; **advanced**
+  can change the defaults within a range; **full control** can go beyond the range. The C6 always gets every
+  value, so a change of a range is a change of the app, not of the firmware. Ranges: Q89.
 * Which hardware is fitted and which software features run: the `ENABLE_HW` / `ENABLE_SW` masks
   (`HardwareEnable` / `SoftwareEnable` in `components/flash/include/flash.h`).
 * Placement of the new settings: Q22. New bits and keys: Q23, Q24, Q25.
@@ -126,6 +151,7 @@ For the PCB design.
 | ADS1115 #2 (0x49) | Same I2C bus. Area soil moisture sensor (optional). Other channels spare. |
 | Flow meter (optional) | A connector for a flow meter. Pin: Q26. |
 | ESP32-S3 power switch | Already in the design (transistors Q1/Q2, TCA9555 P13). |
+| Expansion | The I2C lines reachable (a connector or test points), for a future I/O expander. Nothing fitted now. |
 
 **Platform Sensors:**
 
@@ -154,6 +180,7 @@ For the PCB design.
 
 ## AI module
 
-The AI module (ESP32-S3) forecasts from its own model and the collected data only, so the system can
-prepare the plants for what is coming (for example a hamsin). The firmware side is in
-[AI Platform](../platform/ai/README.md). Open: Q38 to Q41, Q51.
+The AI module (ESP32-S3) answers the C6 from its own model and the weather history only (see "The base
+program and the addition"). Its firmware is a generic engine that loads a model bundle as data; the model
+of the project is private, and a test bundle made from synthetic data is public. Details:
+[AI Platform](../platform/ai/README.md). Open: Q38, Q39, Q41.

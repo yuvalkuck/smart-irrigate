@@ -5,8 +5,11 @@ when; this file says how.
 
 Read with it: `README.md` here.
 
-This repository holds the firmware of the AI module and the evaporation (ET0) calculation. The AI
-training is not part of this repository.
+This repository holds the firmware of the AI module (a generic engine), the evaporation (ET0)
+calculation and a test model bundle with synthetic content. The AI
+training, the real model and the research are not part of this repository, and nothing of them may be
+added: not in code, comments, names, help text, test values or docs. A public file shows what the engine
+can do, never what the real model does with it.
 
 ## Rules
 
@@ -25,7 +28,10 @@ training is not part of this repository.
   command in the report.
 - Code comments and help text in English.
   published.
-- Scripts live in `training/script`, test vectors in `training/gen`.
+- Scripts live in `training/script`, test vectors in `training/gen`, the test bundle in `model/test_bundle`.
+- The ET0 scripts are copies of files of the private repository: a change is made in both. No other
+  script comes here: nothing that makes a model or a bundle, or computes anything from data for one.
+- The test bundle comes in as files only; how it is made is not part of this repository.
   that are committed, such as test vectors, are `.psv`: the same layout as CSV, with `|` as the separator.
 - Tests only for scripts with formulas or data rules.
 
@@ -90,3 +96,9 @@ global_rad_wm2, direct_rad_wm2`. Full 24 hours, night included (radiation 0 at n
   through our method (measured P, UTC with Lz = 0, night Rs/Rso from the daytime hours 2 to 3 hours before sunset). Inputs,
   intermediate values and results go to `training/gen/et0_test_vectors.psv`: the C++ code on the device
   must reproduce them exactly (the inputs must be calculated the same way on the PC and on the S3).
+
+## Test bundle (`model/test_bundle`)
+
+A model bundle with synthetic content, `"demo": true` in `manifest.json`, to build and test the engine.
+It is not the model of the project and says nothing about it. Its files come in as they are; what is in a
+bundle and how one is made are not described in this repository.

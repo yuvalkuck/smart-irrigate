@@ -45,7 +45,7 @@ not part of this repository.
 | ID | Question | Proposal |
 |---|---|---|
 | Q14 | How are manual and automatic emergency events told apart? | A source field (manual, auto) on the emergency event. |
-| Q16 | What limits apply? | Automatic: caps per day and per week per line, cancelled if a manual event ran recently. Manual: no caps, but the pressure checks and the maximum open time apply. Short top-up, early in the morning. |
+| Q16 | What limits apply to emergency watering, besides the skip window and the covering rule? | Automatic: caps per day and per week per line, cancelled if a manual event ran recently. Manual: no caps, but the pressure checks and the maximum open time apply. |
 
 ## Suspend and resume
 
@@ -70,7 +70,8 @@ not part of this repository.
 | Q24 | New `SoftwareEnable` bits? | 0x02 `AutoEmergency`, 0x04 `AutoResume`, 0x08 `LineCalibration`, 0x10 `StrictTime` (ON: no schedule without a valid time). Each named so that ON is the safe value, because all bits start ON. |
 | Q25 | New site keys? | `LATITUDE`, `ELEVATION`, `WIND_NORTH_OFFSET`, in a new `site` section of `mod_types.yaml`. |
 | Q76 | How does a firmware image reach each unit (no external network)? | Not a decision. The same paths as an irrigation program (Android app, central server over MQTT); the C6 passes the S3's image on. |
-| Q77 | C6 flash plan for OTA: two app slots in 4 MB? | Not a decision. A release build (size optimised) and two slots (`ota_0`, `ota_1`) plus `otadata`, if the app fits in about 1.8 MB. |
+| Q89 | Ranges of the user levels (advanced, full control) per setting? | Not a decision. Confidence level: 60–90 % / 50–99 %. Skip window: 2–8 h / 0–24 h. Sensitivity: 0.5–1.0 / 0–1.5. Manual addition: ±20 % / any. Weather adjustment: 50–100 % / 0–150 %, or off. |
+| Q77 | Which C6 module? (OTA needs two app slots; the weather history needs flash.) | ESP32-C6-WROOM-1-N16 (16 MB flash, the same pins as N4/N8): two OTA slots and the history fit; no external flash. |
 
 ## Hardware
 
@@ -94,15 +95,12 @@ not part of this repository.
 
 | ID | Question | Proposal |
 |---|---|---|
-| Q38 | How is the model stored and updated on the S3? | As data in its own flash partition (version header, CRC), read by a small interpreter, with a default model built into the firmware. |
-| Q39 | C6 ↔ S3 messages? | `frame`, `history`, `infer` (C6 → S3), `forecast` (S3 → C6). |
-| Q40 | How much history does the S3 keep? | 72 h to 30 days in flash. (The short model runs once a day.) |
+| Q38 | The binary format of the model bundle on the S3? | Built from the text bundle (format v1) by a public converter, in its own flash partition, with the test bundle built into the firmware. The bundle files always go together in one version. |
+| Q39 | C6 ↔ S3 wire format? | Decided: the C6 asks (an addition request, a heat event check) and the S3 answers; the S3 asks the C6 for the history when it starts or sees a gap. Open: the message layout, independent of the transport. |
 | Q41 | What does the S3 answer when the history is too short? | "Unknown"; the C6 uses today's ET0. |
-| Q51 | On the backup battery, who keeps the history the S3 needs? | The C6 keeps a 72 h ring buffer (about 3 KB) and sends it with `history` after it switches the S3 on. |
 
 ## Data
 
 | ID | Question | Proposal |
 |---|---|---|
 | Q45 | Is telemetry stored on the central server for training? | A subscriber that stores telemetry and events. |
-| Q52 | Without a network the data is collected by phone (Android app) near the computer, about every two weeks. Where does the C6 keep it between visits? | An internal flash partition (about 6 KB per day). |
