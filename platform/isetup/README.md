@@ -39,18 +39,18 @@ place that makes HTTP calls, against a base URL built from `BuildConfig.DEVICE_H
 ```mermaid
 sequenceDiagram
     participant App as iSetup (phone)
-    participant C6 as ESP32-C6 (Configuration Mode)
-    App->>C6: GET /api
-    C6-->>App: firmware and ESP-IDF version
-    App->>C6: GET /api/status
-    C6-->>App: setup JSON (format, sections, properties)
+    participant CtrlUnit as CtrlUnit (Configuration Mode)
+    App->>CtrlUnit: GET /api
+    CtrlUnit-->>App: firmware and ESP-IDF version
+    App->>CtrlUnit: GET /api/status
+    CtrlUnit-->>App: setup JSON (format, sections, properties)
     Note over App: the user edits the fields
-    App->>C6: POST /api/set (INI: [string], [binary])
-    C6-->>App: 200
-    App->>C6: GET /api/status
-    C6-->>App: setup JSON (the app compares every value)
+    App->>CtrlUnit: POST /api/set (INI: [string], [binary])
+    CtrlUnit-->>App: 200
+    App->>CtrlUnit: GET /api/status
+    CtrlUnit-->>App: setup JSON (the app compares every value)
     opt Restart device on apply
-        App->>C6: POST /api/restart
+        App->>CtrlUnit: POST /api/restart
     end
 ```
 
@@ -139,7 +139,7 @@ flowchart LR
 
 ## Planned
 
-iSetup will also send configuration to the C6 (the structures described in `../../doc/stractures.md`).
+iSetup will also send configuration to CtrlUnit (the structures described in `../../doc/stractures.md`).
 This is not implemented, and the app is expected to grow more complex when it is.
 
 ## Build

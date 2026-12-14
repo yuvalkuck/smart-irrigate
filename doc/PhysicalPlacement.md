@@ -24,8 +24,8 @@ graph LR
         ADS[ADS1115]
         BUCK5[Buck 24 V to 5 V]
         CONV[24 VAC converter]
-        C6[ESP32-C6]
-        S3[ESP32-S3]
+        CtrlUnit["CtrlUnit<br/>ESP32-C6"]
+        AIUnit["AIUnit<br/>ESP32-S3"]
         INA[INA226]
         RELAY[8-channel relay board]
     end
@@ -60,20 +60,20 @@ graph LR
     PSU -- 24 V bus --> BUCK5
     PSU -- 24 V bus --> CONV
     BAT <-- "fused cable, 24 V bus" --> PSU
-    BUCK5 -- 5 V --> C6
-    BUCK5 -- 5 V --> S3
+    BUCK5 -- 5 V --> CtrlUnit
+    BUCK5 -- 5 V --> AIUnit
     BUCK5 -- 5 V --> RELAY
-    C6 <-- "UART GPIO 6 and 7" --> S3
-    C6 <-- "RS-485 GPIO 8, 9 and 15" --> CLUSTER
+    CtrlUnit <-- "UART GPIO 6 and 7" --> AIUnit
+    CtrlUnit <-- "RS-485 GPIO 8, 9 and 15" --> CLUSTER
     CLUSTER <-- "I2C, J2" --> SHT
     CLUSTER <-- "I2C, J7" --> BMP
-    C6 <-- "I2C GPIO 19 and 20" --> ADS
-    C6 <-- "I2C GPIO 19 and 20" --> INA
+    CtrlUnit <-- "I2C GPIO 19 and 20" --> ADS
+    CtrlUnit <-- "I2C GPIO 19 and 20" --> INA
     WIND -- "analog 0-5 V" --> ADS
     XDB -- "analog" --> ADS
     BAT -- "bus voltage and shunt current" --> INA
-    DS <-- "1-Wire GPIO 4" --> C6
-    C6 -- "valve GPIOs 1 14 18 21 22 16 17 5" --> RELAY
+    DS <-- "1-Wire GPIO 4" --> CtrlUnit
+    CtrlUnit -- "valve GPIOs 1 14 18 21 22 16 17 5" --> RELAY
     CONV -- "24 VAC, 50 Hz" --> RELAY
     RELAY -- "24 VAC, 9 conductors: 1 common + 8" --> VALVES
 ```

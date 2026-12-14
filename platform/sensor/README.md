@@ -4,7 +4,7 @@ Firmware project for the **sensor cluster**, the outdoor node on the sensor mast
 STM32CubeMX project (`sensor_platform.ioc`), not part of the ESP-IDF build. The board is in
 `hardware/kicad/`.
 
-The node reads the local sensors and answers the ESP32-C6 over RS-485. The C6 is the Modbus master
+The node reads the local sensors and answers CtrlUnit over RS-485. CtrlUnit is the Modbus master
 and polls the cluster; the cluster never sends on its own.
 
 ## Hardware
@@ -132,20 +132,20 @@ measurement).
 
 ## RS-485 link
 
-Modbus RTU, 9600 baud, 8N1, matching `../../components/hmodbus/include/hmodbus.h` on the C6
+Modbus RTU, 9600 baud, 8N1, matching `../../components/hmodbus/include/hmodbus.h` on CtrlUnit
 (`HMODBUS_BAUD`, `HMODBUS_TIMEOUT_MS` = 200 ms). The cluster is a slave. It must support function
 `0x03` (read holding registers) and `0x04` (read input registers), and answer a bad request with a
 Modbus exception.
 
-Bus end rules: 120 ohm terminator at both ends, 390 ohm bias (A to 3.3 V, B to GND) at the C6 end only.
+Bus end rules: 120 ohm terminator at both ends, 390 ohm bias (A to 3.3 V, B to GND) at the ESP32-C6 end only.
 The cluster end fits only the terminator, through SW1 switch 1.
 
-C6 side: GPIO 9 TX, GPIO 8 RX, GPIO 15 DE and /RE, through its own MAX3485, terminal J5
+ESP32-C6 side: GPIO 9 TX, GPIO 8 RX, GPIO 15 DE and /RE, through its own MAX3485, terminal J5
 (1 = A, 2 = B, 3 = +5 V, 4 = GND).
 
 ### Register map
 
-The map is `../../components/protocol/include/platform_modbus.h`, shared with the C6. It is not copied
+The map is `../../components/protocol/include/platform_modbus.h`, shared with CtrlUnit. It is not copied
 here. Slave address 1, input registers (`0x04`), 16-bit, big-endian on the wire.
 
 The start address of a read is a request code, not a fixed register. The count is the answer length of
