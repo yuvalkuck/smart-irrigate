@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Invent a sensor history for a made-up site, for the demo bundle.
 
-    make_demo_data.py <out.psv> --years N --winter TMIN TMAX --summer TMIN TMAX
+    make_demo_data.py -o <history.psv> --years N --winter TMIN TMAX --summer TMIN TMAX
 
+-o: output file; missing folders are created.
 --winter / --summer: typical daily minimum and maximum temperature (deg C) in mid-winter and mid-summer.
 
 Writes one row per step (STEP_MIN), '|' separated:
@@ -13,6 +14,7 @@ random noise and a few gaps. Deterministic: the same arguments give the same fil
 import argparse
 import datetime as dt
 import math
+import os
 
 import numpy as np
 
@@ -56,7 +58,7 @@ def solar_sin_elevation(times_utc, lat, lon):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("out")
+    p.add_argument("-o", "--output", required=True, metavar="FILE", help="output .psv file")
     p.add_argument("--years", type=int, required=True)
     p.add_argument("--winter", type=float, nargs=2, required=True, metavar=("TMIN", "TMAX"))
     p.add_argument("--summer", type=float, nargs=2, required=True, metavar=("TMIN", "TMAX"))
@@ -147,7 +149,8 @@ def main():
             i0 = int(rng.integers(0, n))
             data[c][i0:i0 + int(rng.integers(2, 4 * steps_per_day))] = np.nan
 
-    with open(a.out, "w") as f:
+    os.makedirs(os.path.dirname(os.path.abspath(a.output)), exist_ok=True)
+    with open(a.output, "w") as f:
         f.write("time_utc|" + "|".join(COLUMNS) + "\n")
         for i in range(n):
             vals = []

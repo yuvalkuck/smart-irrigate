@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Make a demo model bundle from a history made by make_demo_data.py.
 
-    make_demo_bundle.py <history.psv> <out_dir>
+    make_demo_bundle.py <history.psv> -o <out_dir>
 
-Writes in <out_dir>:
+Writes in <out_dir> (created if missing; other files in it are left alone and not listed):
     manifest.json, features.json, mean_short.txt, mean_long.txt, spread_short.txt, spread_long.txt,
     calibration.psv, et0_month.psv, normals_temp_c.psv, normals_rh_pct.psv, rules.json
 
@@ -28,6 +28,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from make_demo_data import SITE, COLUMNS   # noqa: E402
 
 LEVELS = [0.1, 0.5, 0.9]                    # ASSUMPTION: quantile levels of the calibration
+MODEL_NAMES = ("mean_short", "mean_long", "spread_short", "spread_long")
 HORIZONS = range(1, 8)                      # horizon_days of the long model
 DEMAND_FACTOR = 0.8                         # made-up: demand = factor * ET0 of a day
 SPREAD_FLOOR = 0.05                         # ASSUMPTION: smallest spread used, mm
@@ -37,7 +38,9 @@ RULE_WINDOW = ("08:00", "16:00")
 LGB_PARAMS = {"objective": "regression", "metric": "l2", "num_threads": 1, "deterministic": True,
               "force_row_wise": True, "seed": 1, "verbose": -1, "min_data_in_leaf": 50,
               "num_leaves": 15, "learning_rate": 0.05}
-TREES = 150
+MAX_TREES = 500                             # upper limit; early stopping picks the count
+PATIENCE = 50                               # ASSUMPTION: rounds without gain before stopping
+VALIDATION = 0.2                            # ASSUMPTION: last part of the training range, for early stopping
 
 VARS = {
     "temp_c": "air temperature, deg C (sensor)",
@@ -293,26 +296,40 @@ def write_psv(path, header, rows):
             f.write("|".join(str(x) for x in r) + "\n")
 
 
-def train(x, y):
-    ds = lgb.Dataset(x, y, free_raw_data=False)
-    return lgb.train(LGB_PARAMS, ds, num_boost_round=TREES)
+def train(x, y, trees):
+    return lgb.train(LGB_PARAMS, lgb.Dataset(x, y), num_boost_round=trees)
 
 
-def fit_pair(x, y, fold):
-    """Mean model on all rows; spread model on |error| of out-of-fold mean predictions."""
-    res = np.empty(len(y))
+def trees_by_early_stop(x, y, fit, val):
+    """Number of trees: train on the fit rows, stop when the validation rows stop improving."""
+    b = lgb.train(LGB_PARAMS, lgb.Dataset(x[fit], y[fit]), num_boost_round=MAX_TREES,
+                  valid_sets=[lgb.Dataset(x[val], y[val])],
+                  callbacks=[lgb.early_stopping(PATIENCE, verbose=False)])
+    return max(b.best_iteration, 1)
+
+
+def fit_pair(x, y, fold, fit, val):
+    """Mean model; spread model on |error| of out-of-fold mean predictions.
+
+    Tree counts come from early stopping (fit rows -> val rows); the final models then use fit + val.
+    """
+    n_mean = trees_by_early_stop(x, y, fit, val)
+    use = fit | val
+    res = np.full(len(y), np.nan)
     for f in (0, 1):
-        m = train(x[fold != f], y[fold != f])
-        res[fold == f] = np.abs(y[fold == f] - m.predict(x[fold == f]))
-    return train(x, y), train(x, res)
+        tr, pr = use & (fold != f), use & (fold == f)
+        m = train(x[tr], y[tr], n_mean)
+        res[pr] = np.abs(y[pr] - m.predict(x[pr]))
+    n_spread = trees_by_early_stop(x, res, fit, val)
+    return train(x[use], y[use], n_mean), train(x[use], res[use], n_spread), n_mean, n_spread
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("history")
-    p.add_argument("out_dir")
+    p.add_argument("-o", "--output", required=True, metavar="DIR", help="bundle folder")
     a = p.parse_args()
-    os.makedirs(a.out_dir, exist_ok=True)
+    os.makedirs(a.output, exist_ok=True)
 
     times, data, step = read_history(a.history)
     n = len(times)
@@ -331,8 +348,13 @@ def main():
     month = np.array([t.month for t in times])
     fold = (np.array([t.year for t in times]) % 2)
 
-    sel = (idx < split - per_day) & ~np.isnan(y_short) & (idx % 2 == 0)
-    mean_s, spread_s = fit_pair(xs[sel], y_short[sel], fold[sel])
+    val_start = int(split * (1 - VALIDATION))
+    # A row belongs to a part only when its target ends inside that part (no overlap between parts).
+    sel = ~np.isnan(y_short) & (idx % 2 == 0)
+    end = idx + per_day
+    fit = (end < val_start)[sel]
+    val = ((idx >= val_start) & (end < split))[sel]
+    mean_s, spread_s, nm_s, ns_s = fit_pair(xs[sel], y_short[sel], fold[sel], fit, val)
 
     lx, ly, lfold, lidx, lh = [], [], [], [], []
     for h in HORIZONS:
@@ -341,12 +363,13 @@ def main():
         lx.append(np.column_stack([np.full(n, float(h)), xs])[ok])
         ly.append(y[ok]), lfold.append(fold[ok]), lidx.append(idx[ok]), lh.append(np.full(ok.sum(), h))
     lx, ly, lfold, lidx, lh = map(np.concatenate, (lx, ly, lfold, lidx, lh))
-    tr = lidx + (lh + 1) * per_day < split
-    mean_l, spread_l = fit_pair(lx[tr], ly[tr], lfold[tr])
+    lend = lidx + lh * per_day
+    lfit = lend < val_start
+    lval = (lidx >= val_start) & (lend < split)
+    mean_l, spread_l, nm_l, ns_l = fit_pair(lx, ly, lfold, lfit, lval)
 
-    for name, b in {"mean_short": mean_s, "mean_long": mean_l, "spread_short": spread_s,
-                    "spread_long": spread_l}.items():
-        b.save_model(os.path.join(a.out_dir, f"{name}.txt"))
+    for name, b in zip(MODEL_NAMES, (mean_s, mean_l, spread_s, spread_l)):
+        b.save_model(os.path.join(a.output, f"{name}.txt"))
 
     # Calibration on the hold-out: quantile of (y - mean) / spread per model, horizon, season, level.
     cal = []
@@ -365,7 +388,7 @@ def main():
             for lv in LEVELS:
                 c = float(np.quantile(zs, lv)) if len(zs) else float("nan")
                 cal.append([model, h, s, lv, round(c, 4)])
-    write_psv(os.path.join(a.out_dir, "calibration.psv"), ["model", "horizon", "season", "level", "c"], cal)
+    write_psv(os.path.join(a.output, "calibration.psv"), ["model", "horizon", "season", "level", "c"], cal)
 
     # ET0 per month: mean of complete days.
     day_sum = {}
@@ -373,14 +396,14 @@ def main():
         chunk = v["et0"][d0:d0 + per_day]
         if not np.isnan(chunk).any():
             day_sum.setdefault(times[d0].month, []).append(chunk.sum())
-    write_psv(os.path.join(a.out_dir, "et0_month.psv"), ["month", "et0_mm_day", "days"],
+    write_psv(os.path.join(a.output, "et0_month.psv"), ["month", "et0_mm_day", "days"],
               [[m, round(float(np.mean(day_sum[m])), 3), len(day_sum[m])] for m in sorted(day_sum)])
 
     # Normals per day of year and slot of the day.
     nt = normals(times, data["temp_c"], step)
     for var, table in (("temp_c", nt), ("rh_pct", normals(times, data["rh_pct"], step))):
         rows = [[d + 1, k, round(float(table[d, k]), 2)] for d in range(366) for k in range(per_day)]
-        write_psv(os.path.join(a.out_dir, f"normals_{var}.psv"), ["doy", "slot", "normal"], rows)
+        write_psv(os.path.join(a.output, f"normals_{var}.psv"), ["doy", "slot", "normal"], rows)
 
     # One rule: temperature far above its normal during the day.
     anom = data["temp_c"] - normal_at(nt, times, step)
@@ -392,14 +415,16 @@ def main():
                             "value": threshold}],
             "run_steps": max(1, 60 // step), "window_utc": list(RULE_WINDOW),
             "run_may_use_steps_before_window": True, "missing": "fails_step"}
-    with open(os.path.join(a.out_dir, "rules.json"), "w") as f:
+    with open(os.path.join(a.output, "rules.json"), "w") as f:
         json.dump({"rules": [rule]}, f, indent=2)
 
-    with open(os.path.join(a.out_dir, "features.json"), "w") as f:
+    with open(os.path.join(a.output, "features.json"), "w") as f:
         json.dump({"step_minutes": step, "vars": VARS, "features": spec,
                    "models": {"short": short_names, "long": long_names}}, f, indent=2)
 
-    files = sorted(fn for fn in os.listdir(a.out_dir) if fn != "manifest.json")
+    # Only the bundle's own files: the folder may hold other files (e.g. inside the git tree).
+    files = sorted(["features.json", "calibration.psv", "et0_month.psv", "normals_temp_c.psv",
+                    "normals_rh_pct.psv", "rules.json"] + [f"{m}.txt" for m in MODEL_NAMES])
     last = (times[-1] - dt.timedelta(minutes=1)).date()
     # ASSUMPTION: created_utc taken from the data end, so the same history gives the same files.
     manifest = {
@@ -414,14 +439,14 @@ def main():
         "files": [],
     }
     for fn in files:
-        with open(os.path.join(a.out_dir, fn), "rb") as f:
+        with open(os.path.join(a.output, fn), "rb") as f:
             b = f.read()
         manifest["files"].append({"name": fn, "bytes": len(b), "crc32": f"{zlib.crc32(b) & 0xffffffff:08x}"})
-    with open(os.path.join(a.out_dir, "manifest.json"), "w") as f:
+    with open(os.path.join(a.output, "manifest.json"), "w") as f:
         json.dump(manifest, f, indent=2)
 
-    print(f"{n} steps of {step} min, short rows {sel.sum()}, long rows {tr.sum()}, "
-          f"rule threshold {threshold} C")
+    print(f"{n} steps of {step} min; short rows {fit.sum()}+{val.sum()} trees {nm_s}/{ns_s}; "
+          f"long rows {lfit.sum()}+{lval.sum()} trees {nm_l}/{ns_l}; rule threshold {threshold} C")
 
 
 if __name__ == "__main__":
