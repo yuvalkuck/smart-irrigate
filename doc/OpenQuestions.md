@@ -19,6 +19,7 @@ not part of this repository.
 * [Settings](#settings)
 * [Hardware](#hardware)
 * [Platform Sensors](#platform-sensors)
+* [Weather adjustment](#weather-adjustment)
 * [AIUnit](#aiunit)
 * [Data](#data)
 
@@ -91,13 +92,21 @@ not part of this repository.
 | Q30 | How does a board return to "unaddressed"? | An input held at boot. |
 | Q31 | Where does the wind direction go in the Modbus map? | The planned `Wind` slot or a new register, angle in 0.1° after the north offset, or "invalid". |
 
+## Weather adjustment
+
+| ID | Question | Proposal |
+|---|---|---|
+| Q90 | Layer 2 when a sensor it needs (wind, radiation, ...) is missing or broken? | Open: 100 % of the base program, or the last valid percentage. |
+| Q91 | How does the AIUnit answer combine with the layer 2 percentage? | Decided: it replaces the layer 2 result (otherwise it could not save water). |
+| Q92 | Who sets the 12 monthly reference ET0 values? | Decided: the user. The app suggests a plan; a novice user takes it, an advanced user can change it. |
+
 ## AIUnit
 
 | ID | Question | Proposal |
 |---|---|---|
 | Q38 | The binary format of the model bundle on AIUnit? | Built from the text bundle (format v1) by a public converter, in its own flash partition, with a demo bundle built into the firmware. The bundle files always go together in one version. |
 | Q39 | CtrlUnit ↔ AIUnit wire format? | Decided: CtrlUnit asks (an addition request, a heat event check) and AIUnit answers; AIUnit asks CtrlUnit for the history when it starts or sees a gap. Open: the message layout, independent of the transport. |
-| Q41 | What does AIUnit answer when the history is too short? | "Unknown"; CtrlUnit uses the configured addition. |
+| Q41 | What does AIUnit answer when the history is too short? | "Unknown"; CtrlUnit uses layers 1 and 2 only. |
 
 ## Data
 

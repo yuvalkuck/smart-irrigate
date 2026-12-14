@@ -38,19 +38,29 @@ the software settle first; the board comes after.
 
 ## Water amount
 
-* **The base program and the addition.** The base program of each line always comes from the
-  configuration. CtrlUnit adds an amount to each watering, which may be negative; its firmware is the same
-  with or without AIUnit.
-  * Without AIUnit: a fixed addition per season, set by the user in the configuration.
-  * With AIUnit: CtrlUnit asks the module how much to add (AIUnit features run only with it).
-    The method is not part of this repository.
+* **Three layers.** The water amount of each watering is built in three layers. The CtrlUnit firmware is
+  the same with or without AIUnit.
+  1. **Base program:** from the configuration, per line.
+  2. **Weather adjustment (reactive), CtrlUnit:** works alone, without AIUnit. CtrlUnit computes the
+     reference evapotranspiration (ET0, FAO-56 Penman-Monteith) of the last 24 hours from its live sensors
+     and sets the amount to a percentage of the base program: ET0 of the last 24 hours divided by the
+     reference ET0 of the month (12 values in the configuration, set by the user; the app suggests them), limited to a minimum and a maximum
+     percentage from the configuration. It follows the weather that has already happened, so it is one day
+     late, and it gives one value with no measure of how sure it is. Open: Q90.
+  3. **Prediction (predictive), AIUnit:** when AIUnit is connected and answers, its answer replaces the
+     layer 2 result (Q91). CtrlUnit asks AIUnit how much to change (AIUnit features run only with it). AIUnit looks ahead: it acts before a
+     change of weather (a heat event, a cool spell, a front, the change of season) instead of the day
+     after, looks up to 7 days ahead, gives a confidence (mean, spread and levels, so the user's confidence
+     level chooses between saving water and safety) and learns the site from its own history. On a calm day
+     its answer is close to layer 2; its value is in the changes. The method is not part of this
+     repository.
 * **Confidence level:** a user setting (60, 70, 80, 90 %; default 70 %): how sure the system should be
   that the plants get enough water.
 * **Per line:** plant type (from a list; it sets the plant's defaults), sensitivity to heat events (0 to 1),
   switches for the weather adjustment and for the automatic emergency watering (default on; the user
   decides, for example for a line indoors), and a manual addition (minutes or percent).
 * **A feature runs only when the sensors it needs are there and working;** otherwise it is off and the line
-  gets the base program with its configured addition.
+  gets the layers that still work (layer 2 without its sensors: Q90).
 * **Setup inputs per line:** plant, plant age, soil type, place (in the ground or in a pot), outdoor or
   indoor, dripper type (pressure-compensating or not), dripper flow, drippers per plant, and the date the
   program is set. For a pot: the pot depth. Hydraulic information per line: Q5. Storage: Q6.
@@ -180,7 +190,7 @@ For the PCB design.
 
 ## AIUnit
 
-AIUnit answers CtrlUnit from its own model and the weather history only (see "The base
-program and the addition"). Its firmware is a generic engine that loads a model bundle as data; the model
+AIUnit is layer 3 of the water amount: it answers CtrlUnit from its own model and the weather history only
+(see [Water amount](#water-amount)). Its firmware is a generic engine that loads a model bundle as data; the model
 of the project is private; a demo bundle is made from invented values by a public script. Details:
 [AIUnit](../platform/ai/README.md). Open: Q38, Q39, Q41.

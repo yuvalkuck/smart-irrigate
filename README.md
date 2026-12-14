@@ -12,6 +12,7 @@
   * [Setup & Operational Mode](#setup--operational-mode)
 * [High-Level Operational Logic Diagram](#high-level-operational-logic-diagram)
 * [Core Concepts & Operational Logic](#core-concepts--operational-logic)
+  * [Water Amount: Three Layers](#water-amount-three-layers)
   * [Predictive & Macro-Environmental Irrigation Control](#predictive--macro-environmental-irrigation-control)
   * [Hydraulic Feedback & Healing (Zero-Pressure Handling)](#hydraulic-feedback--healing-zero-pressure-handling)
   * [Multi-Valve Scheduling & Compile-Time Constraints](#multi-valve-scheduling--compile-time-constraints)
@@ -70,7 +71,7 @@ graph TD
         Sensors -- readings --> CtrlUnit
         CtrlUnit -- drives --> Valves
         CtrlUnit -- request with sensor values --> AIUnit
-        AIUnit -- minutes to add --> CtrlUnit
+        AIUnit -- prediction, replaces layer 2 --> CtrlUnit
     end
 
     Phone -- provisioning / configuration --> CtrlUnit
@@ -124,6 +125,30 @@ graph TD
 
 ## Core Concepts & Operational Logic
 
+### Water Amount: Three Layers
+The water amount of every watering is built in three layers. Each layer works without the one above it, so
+the system runs as CtrlUnit alone and gains prediction when AIUnit is added.
+
+1. **Base program:** set by the user, per line.
+2. **Weather adjustment (reactive, CtrlUnit):** the evapotranspiration (ET0, FAO-56 Penman-Monteith) of the
+   last 24 hours, from CtrlUnit's own live sensors, against a monthly reference (12 values set by the user;
+   the app suggests them). The result is a percentage of the base program, between a configured minimum and
+   maximum. It follows the weather that has already happened.
+3. **Prediction (predictive, AIUnit):** looks ahead: acts before a change of weather (a heat event, a cool
+   spell, a front) instead of the day after, up to 7 days ahead, with a confidence the user can trade
+   between saving water and safety. When AIUnit answers, its answer replaces layer 2.
+
+```mermaid
+graph LR
+    L1[1. Base program<br/>user, per line] --> L2[2. Weather adjustment<br/>CtrlUnit, live sensors + ET0<br/>reactive]
+    L2 --> SEL{AIUnit answers?}
+    L3[3. Prediction<br/>AIUnit<br/>predictive] --> SEL
+    SEL -- no --> OUT[Water amount]
+    SEL -- yes: replaces layer 2 --> OUT
+```
+
+Details: [Irrigation Plan](doc/IrrigationPlan.md#water-amount), [AIUnit](platform/ai/README.md).
+
 ### Predictive & Macro-Environmental Irrigation Control
 Smart Irrigate explicitly avoids relying on a high density of localized ground moisture probes. Because ground sensors only reflect moisture in a very localized, narrow radius, they fail to account for the broader macro-environmental variables driving true plant transpiration and soil evaporation. Instead, this system utilizes an advanced atmospheric and thermal tracking approach to calculate total water demand:
 * **Evapotranspiration & Microclimate Analysis:** Rather than measuring stagnant ground moisture, the device continuously samples ambient air temperature, relative humidity (via the SHT41), and barometric pressure (via the BMP581). By combining these real-time data streams, the system monitors the vapor pressure deficit (VPD) and thermal conditions that directly influence how fast plants lose water and how quickly the ground dries up.
@@ -131,7 +156,7 @@ Smart Irrigate explicitly avoids relying on a high density of localized ground m
 * **Thermal Inertia & Soil Mass Tracking:** A ruggedized, single-point digital thermometer (DS18B20) is deployed just below the topsoil layer. This serves as a thermal anchor, tracking core soil temperature trends against rapid shifts in air temperature to accurately determine evaporation behavior influenced by soil thermal mass.
 * **Boundary Layer Wind Dynamics (Active Analog Processing):** To account for wind stripping away the humid air layer around leaves and increasing plant water loss, the system actively processes live wind speed metrics. An analog wind sensor continuously tracks ambient velocities up to 30 meters per second with a high-accuracy resolution of 0.1 meters per second. The edge logic combines this velocity data with local temperature and humidity readings, automatically increasing watering durations during windy periods to compensate for faster soil drying.
 * **Barometric Weather Prediction & Seasonal Inflection Tracking:** The system monitors short-term barometric pressure tendencies using the BMP581 to anticipate regional rain fronts, adjusting upcoming irrigation volumes dynamically. On a macro-scale, the device cross-references its real-time atmospheric tracking with historical trends sent via the MQTT broker to map seasonal inflections (e.g., changes in solar intensity, regional winds, and seasonal dry spells). This atmospheric data profile allows the system to accurately predict landscape water depletion across the entire zone without deploying numerous spot-checking ground probes.
-* **Environmental Compensation (Adaptive Volume):** The user program is the baseline. The irrigation computer adds an amount to it, from the configuration or from AIUnit. See the [Irrigation Plan](doc/IrrigationPlan.md#water-amount).
+* **Environmental Compensation (Adaptive Volume):** see [Water Amount: Three Layers](#water-amount-three-layers). In short, three layers: the user program is the baseline; CtrlUnit adjusts it by the evapotranspiration of the last 24 hours, from its own live sensors (reactive, works alone); AIUnit, when connected, replaces it with its prediction (predictive). See the [Irrigation Plan](doc/IrrigationPlan.md#water-amount).
 
 ### Hydraulic Feedback & Healing (Zero-Pressure Handling)
 * If the system opens a relay to actuate a valve but the XDB401 transmitter reports a **"No Water Pressure"** state (indicating a dry main line, pump failure, or supply cutoff), the controller proactively shuts down the valve to protect hardware and avoid dry cycling.

@@ -6,12 +6,15 @@ the CtrlUnit irrigation firmware in the repository root (`../../`).
 
 ## Role
 
-CtrlUnit, the irrigation computer, asks this module how much to add to a watering, and the module answers
+CtrlUnit, the irrigation computer, asks this module how much to change a watering, and the module answers
 from the weather. The module knows nothing about plants or lines.
 
-* **The CtrlUnit firmware is the same with or without the module.** The base program always comes from the
-  configuration, and CtrlUnit always adds an amount to it (minutes, possibly negative). Without the module
-  the amount is a fixed addition per season from the configuration; with the module CtrlUnit asks for it.
+* **Layer 3 of the water amount** ([Irrigation Plan](../../doc/IrrigationPlan.md#water-amount)): base
+  program (1), weather adjustment by CtrlUnit from its live sensors and ET0 (2, reactive, works alone),
+  prediction by this module (3, predictive). The CtrlUnit firmware is the same with or without the module.
+* **What the module adds over layer 2:** it acts before a change of weather instead of the day after,
+  looks up to 7 days ahead, gives a confidence (mean, spread, levels) and learns the site from its own
+  history. On a calm day its answer is close to layer 2. Its answer replaces the layer 2 result (Q91).
 * **A request** carries the date and time, the current sensor values and the part of the program the
   answer needs (for example the base time, the time to the next watering, the confidence level). The
   answer is the minutes to add or take away.
