@@ -65,7 +65,7 @@ not part of this repository.
 
 | ID | Question | Proposal |
 |---|---|---|
-| Q22 | Where does each new setting live? | `ENABLE_HW` mask: what hardware is fitted. `ENABLE_SW` mask: which features run. `setup` NVS keys: site values. `config` partition: how the lines are watered. Learned state (signatures, ET0 reference, deferred events): its own NVS namespace. |
+| Q22 | Where does each new setting live? | `ENABLE_HW` mask: what hardware is fitted. `ENABLE_SW` mask: which features run. `setup` NVS keys: site values. `config` partition: how the lines are watered. Learned state (signatures, deferred events): its own NVS namespace. |
 | Q23 | New `HardwareEnable` bits? | 0x800 `SensorWindDirection`, 0x1000 `SensorSoilMoisture`, 0x2000 `ValveCurrent`, 0x4000 `FlowMeter`, 0x8000 `PressureAfterFilter`. |
 | Q24 | New `SoftwareEnable` bits? | 0x02 `AutoEmergency`, 0x04 `AutoResume`, 0x08 `LineCalibration`, 0x10 `StrictTime` (ON: no schedule without a valid time). Each named so that ON is the safe value, because all bits start ON. |
 | Q25 | New site keys? | `LATITUDE`, `ELEVATION`, `WIND_NORTH_OFFSET`, in a new `site` section of `mod_types.yaml`. |
@@ -95,9 +95,9 @@ not part of this repository.
 
 | ID | Question | Proposal |
 |---|---|---|
-| Q38 | The binary format of the model bundle on the S3? | Built from the text bundle (format v1) by a public converter, in its own flash partition, with the test bundle built into the firmware. The bundle files always go together in one version. |
+| Q38 | The binary format of the model bundle on the S3? | Built from the text bundle (format v1) by a public converter, in its own flash partition, with a demo bundle built into the firmware. The bundle files always go together in one version. |
 | Q39 | C6 ↔ S3 wire format? | Decided: the C6 asks (an addition request, a heat event check) and the S3 answers; the S3 asks the C6 for the history when it starts or sees a gap. Open: the message layout, independent of the transport. |
-| Q41 | What does the S3 answer when the history is too short? | "Unknown"; the C6 uses today's ET0. |
+| Q41 | What does the S3 answer when the history is too short? | "Unknown"; the C6 uses the configured addition. |
 
 ## Data
 

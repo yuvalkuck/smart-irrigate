@@ -62,11 +62,11 @@ The tasks are in two tables. **Open tasks** (Plan and Progress) are the future a
 | 18 | Plan | Suspend and resume | User suspend; resume by time, or by a change in temperature if the user forgot; optional area soil moisture sensor to stop irrigation. Open: Q19. |
 | 19 | Plan | Line calibration | Open each line alone to learn what to expect from it and to check its valve; valve current; garden tap on the same line handled in the background; sensor position (before or after the filter) in the configuration. Open: Q9 to Q13. |
 | 20 | Plan | Platform discovery | The C6 asks who is there, gets each board's UID and sensor inventory, gives addresses. Each board finds its connected sensors. Open: Q30, Q31. |
-| 21 | Plan | Water amount | Calculated from the evaporation (Penman-Monteith) and the line setup; the user's setting overrides (method private). Low pressure: the run is completed. No pressure: "not done", deferred until there is pressure. No pressure reading: no valve opens. The C6 adds an amount to the base program (from the configuration, or from the AI module). Emergency watering: skip window and covering rule. Open: Q7, Q16, Q89. |
+| 21 | Plan | Water amount | The user's setting overrides. Low pressure: the run is completed. No pressure: "not done", deferred until there is pressure. No pressure reading: no valve opens. The C6 adds an amount to the base program (from the configuration, or from the AI module). Emergency watering: skip window and covering rule. Open: Q7, Q16, Q89. |
 | 22 | Plan | Clock | Time from SNTP, or from the phone without Wi-Fi. Optional hourly time save to flash, can be switched off. Open: Q20, Q21. |
 | 23 | Plan | Training data | Historical weather data for the AI training, downloaded by hand as files (private). |
-| 24 | Plan | AI training | In a private repository. Public: the ET0 (Penman-Monteith) scripts in `platform/ai/training/script`, and a test bundle (files only) in `platform/ai/model/test_bundle`. |
-| 25 | Plan | AI module firmware | UART link to the C6. A generic engine in C++ loads a model bundle from flash; the C6 writes a new bundle to the S3. Test bundle in `platform/ai/model/test_bundle`. Open: Q38, Q39, Q41. |
+| 24 | Plan | AI training | In a private repository. Public: a demo bundle generator from made-up values, `platform/ai/tools/make_demo_bundle.py`. |
+| 25 | Plan | AI module firmware | UART link to the C6. A generic engine in C++ loads a model bundle from flash; the C6 writes a new bundle to the S3. Demo bundle from `platform/ai/tools/make_demo_bundle.py`. Open: Q38, Q39, Q41. |
 | 26 | Plan | Self-update | Firmware update (OTA) for the C6 and the S3; data update (program, configuration, AI model) by one mechanism ([Self-update](../README.md#self-update)). Open: Q76, Q77. |
 
 ## Closed tasks

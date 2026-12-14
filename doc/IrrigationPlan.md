@@ -182,5 +182,5 @@ For the PCB design.
 
 The AI module (ESP32-S3) answers the C6 from its own model and the weather history only (see "The base
 program and the addition"). Its firmware is a generic engine that loads a model bundle as data; the model
-of the project is private, and a test bundle made from synthetic data is public. Details:
+of the project is private; a demo bundle is made from invented values by a public script. Details:
 [AI Platform](../platform/ai/README.md). Open: Q38, Q39, Q41.

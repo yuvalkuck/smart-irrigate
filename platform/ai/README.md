@@ -30,38 +30,18 @@ repository. The firmware is the same whatever bundle it runs.
 
 * **The model of the project is private:** its bundle, what is in it and how it is made are not in this
   repository.
-* **Test bundle:** [model/test_bundle](model/test_bundle) has the same format with synthetic content, to
-  show and test the engine. It is a demo and says nothing about the real model. `vectors.json` in it holds
-  inputs and expected outputs for the engine tests.
+* **Demo bundle:** [tools/make_demo_bundle.py](tools/make_demo_bundle.py) invents sensor values for a
+  made-up site and makes a small bundle in the same format from them, with `vectors.json`: inputs and
+  expected outputs for the engine tests. Everything in it is invented; it says nothing about the real
+  model. The files are made when needed and are not committed:
+  ```bash
+  python3 tools/make_demo_bundle.py <out_dir>          # needs numpy and the LightGBM Python module
+  ```
 * **Model update:** a new bundle is data, not new firmware, and its files always go together in one
   version. It reaches the C6 by the same mechanism as an irrigation program, and the C6 writes it to the
   S3, so the S3 needs no connection of its own ([Self-update](../../README.md#self-update)). The binary
   format on the S3: Q38.
 * LightGBM itself does not run on the S3. A full bundle is a few MB, well inside the 16 MB flash.
-
-## Evaporation (ET0)
-
-The reference evaporation is calculated with the FAO-56 Penman-Monteith formula, hourly form, from the
-station's own sensors: temperature, humidity, wind speed, radiation and the
-measured air pressure. The Python scripts in [training/script](training/script) are the reference
-implementation; the C++ code on the device must give the same numbers.
-
-| Script | Does |
-|---|---|
-| `et0_hourly.py` | Hourly ET0 from the merged table. |
-| `et0_test.py` | Test 1: FAO-56 Example 19. Test 2: compares a new run with the test vectors. |
-| `et0_check.py` | Sanity check: mean ET0 per month, total per year. |
-
-```bash
-python3 training/script/ims_merge.py <raw_dir> <work_dir>/merged.csv
-python3 training/script/et0_test.py training/gen/et0_test_vectors.psv
-python3 training/script/et0_hourly.py <work_dir>/merged.csv <work_dir>/et0_hourly.csv --wind-height <m>
-python3 training/script/et0_check.py <work_dir>/et0_hourly.csv
-```
-
-  intermediate value and the result. The C++ code on the device must reproduce them exactly.
-  published. `<work_dir>` must be outside the repository.
-* The method in detail: [CLAUDE.md](CLAUDE.md), section "Evaporation".
 
 ## Power
 

@@ -48,15 +48,14 @@
 ### System Tiers
 Smart Irrigate is designed to operate as a three-tier system, from a fully autonomous single unit up to a fleet managed by a central control server:
 * **Standalone Irrigation Computer:** The ESP32-C6 unit described above can run entirely on its own. It accepts a configuration (valve schedules, environmental baselines, thresholds) pushed from a phone app during provisioning or from a server over MQTT, and independently drives the valve relays according to that configuration and its own sensor readings — no continuous connection to a backend is required for it to keep irrigating correctly.
-* **Companion AI Module (ESP32-S3):** A second, chained ESP32-S3 module collects the microclimate and water-supply data streamed by the irrigation computer and runs local AI/ML inference to adapt the irrigation configuration to observed and forecast weather conditions. Inference always runs standalone on the ESP32-S3 itself — it does not require the central server to function. The model it runs, however, is trained offline on an external server, using telemetry collected from the station together with historical data from the Israel Meteorological Service, downloaded by hand as files (the system has no external network); the trained model is then pushed down to the ESP32-S3 for local inference.
+* **Companion AI Module (ESP32-S3):** A second, chained ESP32-S3 module. The irrigation computer asks it how much to add to a watering, with the current sensor values, and it answers from the weather by local AI/ML inference. Inference always runs standalone on the ESP32-S3 itself — it does not require the central server to function. The model it runs is made outside this repository and reaches the ESP32-S3 as a data file (the system has no external network). Details: [AI Platform](platform/ai/README.md).
 * **Central Control Server:** A backend service capable of managing a fleet of many standalone irrigation computers simultaneously. It ingests each unit's microclimate telemetry, status, and irrigation event history over MQTT, and can push updated configurations to any unit. It also coordinates with each unit's companion AI module, updating the AI's plan when broader, cross-site or historical data (e.g. regional weather trends) warrants a change beyond what the local AI module alone would decide.
   * It is possible to use only a single device with central control server. 
 
 ```mermaid
 graph TD
     Phone[Phone App]
-    Server[Central Control Server<br/>trains AI model]
-    MetSvc[External Meteorological Services<br/>free historical data]
+    Server[Central Control Server]
 
     subgraph Site["Irrigation Site (one of many)"]
         IC[Standalone Irrigation Computer<br/>ESP32-C6]
@@ -66,15 +65,14 @@ graph TD
 
         Sensors -- readings --> IC
         IC -- drives --> Valves
-        IC -- microclimate & water-supply data --> AI
-        AI -- adapted configuration --> IC
+        IC -- request with sensor values --> AI
+        AI -- minutes to add --> IC
     end
 
     Phone -- provisioning / configuration --> IC
     Server -- configuration / commands --> IC
     IC -- telemetry, status, event history --> Server
-    MetSvc -- historical weather data --> Server
-    Server -- trained model update --> AI
+    Server -- model update --> IC
 ```
 
 ### Self-update
@@ -129,7 +127,7 @@ Smart Irrigate explicitly avoids relying on a high density of localized ground m
 * **Thermal Inertia & Soil Mass Tracking:** A ruggedized, single-point digital thermometer (DS18B20) is deployed just below the topsoil layer. This serves as a thermal anchor, tracking core soil temperature trends against rapid shifts in air temperature to accurately determine evaporation behavior influenced by soil thermal mass.
 * **Boundary Layer Wind Dynamics (Active Analog Processing):** To account for wind stripping away the humid air layer around leaves and increasing plant water loss, the system actively processes live wind speed metrics. An analog wind sensor continuously tracks ambient velocities up to 30 meters per second with a high-accuracy resolution of 0.1 meters per second. The edge logic combines this velocity data with local temperature and humidity readings, automatically increasing watering durations during windy periods to compensate for faster soil drying.
 * **Barometric Weather Prediction & Seasonal Inflection Tracking:** The system monitors short-term barometric pressure tendencies using the BMP581 to anticipate regional rain fronts, adjusting upcoming irrigation volumes dynamically. On a macro-scale, the device cross-references its real-time atmospheric tracking with historical trends sent via the MQTT broker to map seasonal inflections (e.g., changes in solar intensity, regional winds, and seasonal dry spells). This atmospheric data profile allows the system to accurately predict landscape water depletion across the entire zone without deploying numerous spot-checking ground probes.
-* **Environmental Compensation (Adaptive Volume):** The user program is the baseline. The water amount is calculated on the device from the evaporation (Penman-Monteith, from the station's own sensors) and the setup of each line. See the [Irrigation Plan](doc/IrrigationPlan.md#water-amount).
+* **Environmental Compensation (Adaptive Volume):** The user program is the baseline. The irrigation computer adds an amount to it, from the configuration or from the AI module. See the [Irrigation Plan](doc/IrrigationPlan.md#water-amount).
 
 ### Hydraulic Feedback & Healing (Zero-Pressure Handling)
 * If the system opens a relay to actuate a valve but the XDB401 transmitter reports a **"No Water Pressure"** state (indicating a dry main line, pump failure, or supply cutoff), the controller proactively shuts down the valve to protect hardware and avoid dry cycling.
