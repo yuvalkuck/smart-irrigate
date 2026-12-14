@@ -30,12 +30,11 @@ repository. The firmware is the same whatever bundle it runs.
 
 * **The model of the project is private:** its bundle, what is in it and how it is made are not in this
   repository.
-* **Demo bundle:** [tools/make_demo_bundle.py](tools/make_demo_bundle.py) invents sensor values for a
-  made-up site and makes a small bundle in the same format from them, with `vectors.json`: inputs and
-  expected outputs for the engine tests. Everything in it is invented; it says nothing about the real
-  model. The files are made when needed and are not committed:
+* **Demo bundle:** [training/scripts/make_demo_bundle.py](training/scripts/make_demo_bundle.py) invents sensor values for a
+  made-up site and makes a small bundle in the same format from them. Everything in it is invented; it
+  says nothing about the real model. The files are made when needed and are not committed:
   ```bash
-  python3 tools/make_demo_bundle.py <out_dir>          # needs numpy and the LightGBM Python module
+  python3 training/scripts/make_demo_bundle.py <out_dir>          # needs numpy and the LightGBM Python module
   ```
 * **Model update:** a new bundle is data, not new firmware, and its files always go together in one
   version. It reaches the C6 by the same mechanism as an irrigation program, and the C6 writes it to the
