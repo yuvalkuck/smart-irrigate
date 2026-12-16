@@ -48,7 +48,11 @@ repository. The firmware is the same whatever bundle it runs.
   version. It reaches CtrlUnit by the same mechanism as an irrigation program, and CtrlUnit writes it to
   AIUnit, so AIUnit needs no connection of its own ([Self-update](../../README.md#self-update)). The binary
   format on AIUnit: Q38.
-* LightGBM itself does not run on AIUnit. A full bundle is a few MB, well inside the 16 MB flash.
+* **Why LightGBM:** the inputs are tabular sensor features, and boosted trees suit them. The trained
+  trees are converted to a binary bundle (Q38), smaller and faster to load than text, so the engine walks
+  them with compares and adds and needs no ML library on AIUnit. A bundle is a few MB, well inside the
+  16 MB flash. Missing sensor values take a default branch learned in training, so no gap filling is
+  needed.
 
 ## Power
 
