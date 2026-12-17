@@ -14,7 +14,7 @@ IF ("${CMAKE_BUILD_TYPE}" STREQUAL "Debug")
 ENDIF ("${CMAKE_BUILD_TYPE}" STREQUAL "Debug")
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
-project(irrigate-ai
+project(ai-unit
         VERSION 1.0.0.0
         LANGUAGES C CXX
 )
