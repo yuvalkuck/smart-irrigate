@@ -79,9 +79,102 @@ UART between the two chips:
 | GPIO 7 (RX) | GPIO 17 (TX) |
 
 The pins are as wired on the mainboard (`../../hardware/mainboard/README.md`). CtrlUnit asks and AIUnit
-answers (section "Role"); AIUnit asks CtrlUnit for the history. The wire format is **TBD** (Q39). Keep the
-payload layout independent of the transport, as the CtrlUnit `protocol` component does (see
-`../../doc/stractures.md`).
+answers (section "Role"); AIUnit asks CtrlUnit for the history. The payload layout is independent of the
+transport, as in the CtrlUnit `protocol` component (see `../../doc/stractures.md`).
+
+### Protocol (revision 1)
+
+**Link:** UART1 on the ESP32-S3, TX GPIO 17, RX GPIO 18, 250000 baud, 8N1.
+
+**Frame:** a sync byte (0x7E), the header, the payload, and a CRC32 over the header and the payload. The
+payload size is in the header (`length`). A frame with a bad CRC32, an unknown type or a wrong length is
+dropped, and the receiver waits for the next sync byte.
+
+**Answers:** every message gets an answer, at least an empty Ok. Each side has one open request at a time.
+The asker waits 500 ms for the answer and sends the message again up to 3 times; after that CtrlUnit works as
+if AIUnit is not there.
+
+**Header (8 bytes):**
+
+| Field | Meaning |
+|---|---|
+| revision | Protocol revision, 1 here. |
+| type | Message type. |
+| seq | Request id. The answer carries the same seq. |
+| flags | Bit 0: unexpected event. Bits 1-7: status of an answer (Ok, Error, revision mismatch). |
+| length | Size of the payload in bytes (0 = no payload). |
+| count | Number of records in the payload (telemetry message), 0 otherwise. |
+
+On a revision mismatch AIUnit does not process the message and answers with the status "revision mismatch";
+the revision in the answer's header is its own. Any change of a message layout or meaning, or a new message
+type, raises the revision.
+
+**AIUnit is stateless.** Each request carries all it needs. AIUnit keeps only data (telemetry records, log,
+bundles), no event state.
+
+**Unexpected event:** every answer of AIUnit carries the event bit (yes/no). CtrlUnit sends the previous
+answer back in every request as the same bit. AIUnit decides when an event starts and ends; CtrlUnit only
+carries the bit.
+
+**Messages** (names are placeholders, set later):
+
+| Message | Direction | When | Content | Answer |
+|---|---|---|---|---|
+| Ping | both | any time | none | liveness only |
+| What's up | C6 → S3 | every hour | telemetry record | event bit (yes/no) |
+| Watering | C6 → S3 | at a planned watering, and during an unexpected event at the "ask again" time of the line | line id, planned minutes (0 = no watering planned now), time and minutes of the last watering, time to the next watering, dry threshold, confidence level, telemetry record | delta minutes (signed), ask again (minutes), event bit (yes/no) |
+| History length | C6 → S3 | any time | none | minutes of telemetry the active bundle needs (0 = no bundle) |
+| Telemetry | C6 → S3 | every N minutes (default 10), and as the answer to a telemetry range | records (their number is `count`) | Ok |
+| Telemetry range | S3 → C6 | after a gap | time from, time to | telemetry records, possibly none |
+| Log entry | C6 → S3 | any time | time, severity (info, warning, error), text | Ok |
+| Bundle begin / chunk / end / abort | C6 → S3 | model update | begin: version, total size, CRC32 of the bundle; chunk: offset, data (the size follows from `length`) | begin and chunk: next offset; end: Ok after the CRC32 check; abort: Ok |
+
+**Watering answer:** CtrlUnit computes planned + delta. A result of 0 or less means no watering. When planned
+is 0 (unexpected event, no watering planned now), the result is capped at the line's emergency program amount. The
+skip window and the covering rule stay in CtrlUnit (`../../doc/IrrigationPlan.md`, Emergency watering).
+
+**Telemetry record:**
+
+```C++
+// sizeof(float) == sizeof(uint32_t)
+#pragma pack(push, 4)
+typedef struct {
+    uint32_t time;               // UTC seconds
+    uint32_t valid;              // bit n = sensor field n holds a measured value
+    float    air_temperature;
+    float    air_humidity;
+    float    air_pressure;
+    float    water_pressure;
+    float    soil_temperature;
+    float    solar_level;
+    float    wind_speed;
+    float    board_temperature;
+} TelemetryRecord;               // 40 bytes, little-endian, IEEE-754 float
+#pragma pack(pop)
+```
+
+A field whose mask bit is 0 is ignored. AIUnit fills no missing value and no gap. Every record, live or from a
+range answer, is stored in time order; when it sees a gap, AIUnit may ask for that range.
+
+**Bundle update:** CtrlUnit does not store the whole bundle; it passes each chunk on as it comes in. AIUnit
+writes the chunks into the inactive bundle slot, checks the CRC32 at the end, and only then switches to it. A
+transfer that stops can resume from the next offset AIUnit gives.
+
+**Log:** CtrlUnit sends ready-made text, at most 60 printable ASCII characters without `\` and `~` (the LCD
+character ROM is A00). When AIUnit is off, CtrlUnit keeps a small queue in RAM and sends it when AIUnit answers
+again; when the queue is full, info entries go first. When AIUnit is not fitted, CtrlUnit sends no log entries.
+When AIUnit does not answer, CtrlUnit works as if AIUnit is not there, and warns if it should be fitted.
+
+**AIUnit flash:**
+
+| Partition | Content |
+|---|---|
+| `bundle_a`, `bundle_b` | Model bundle, two slots. |
+| `telemetry` | Telemetry records, ring buffer, up to 30 days; AIUnit keeps what the active bundle needs. |
+| `log` | Log entries, ring buffer; entries older than 30 days, or the oldest when full, are removed. |
+
+**Display:** view only. The first screen is the log. One entry per screen: line 1 time and severity, lines 2-4
+the text. UP/DOWN scroll; OK wakes the display.
 
 ## LCD2004
 

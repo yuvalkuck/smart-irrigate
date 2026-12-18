@@ -56,8 +56,10 @@ the software settle first; the board comes after.
      repository.
 * **Confidence level:** a user setting (60, 70, 80, 90 %; default 70 %): how sure the system should be
   that the plants get enough water.
-* **Per line:** plant type (from a list; it sets the plant's defaults), sensitivity to heat events (0 to 1),
-  switches for the weather adjustment and for the automatic emergency watering (default on; the user
+* **Per line:** plant type (from a list; it sets the plant's defaults), heat sensitivity as a dry
+  threshold: the share of the planned water a plant may use up before an extra watering (1.0 normal,
+  lower for a sensitive plant, higher for a tolerant one; default 1.0; first method, to be tuned in
+  software), switches for the weather adjustment and for the automatic emergency watering (default on; the user
   decides, for example for a line indoors), and a manual addition (minutes or percent).
 * **A feature runs only when the sensors it needs are there and working;** otherwise it is off and the line
   gets the layers that still work (layer 2 without its sensors: Q90).
@@ -108,6 +110,9 @@ before the filter.
   * the line's valve is open now and the time left covers T: nothing more;
   * the line's valve is open now and the time left is less than T: only the difference is added;
   * the valve is closed: T in full.
+* **When during a heat event:** CtrlUnit asks AIUnit per line, at the time AIUnit gave. AIUnit answers
+  "water now" when the water used since the last watering, from the weather, reaches the dry threshold
+  times the planned amount.
 * Details: Q14, Q16.
 
 ## Suspend and resume
